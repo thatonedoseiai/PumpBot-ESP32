@@ -204,7 +204,7 @@ impl ComponentMenuInAction {
 
     async fn draw_all_components(&mut self, h: &mut IOHandles<'_>) -> anyhow::Result<()> {
         for c in self.layout.static_elements {
-            c.draw(&mut h.font, &mut h.screen).await?;
+            c.draw(h).await?;
         }
         for m in self.component_states.iter_mut() {
             m.draw(h).await?;

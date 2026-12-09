@@ -622,7 +622,7 @@ pub const DEVELOPER_MENU: ComponentMenuDefinition = ComponentMenuDefinition {
     components: &[
         ComponentDefinition::Button(
             &ButtonDefinition {
-                pos: Point::new(20, 110),
+                pos: Point::new(20, 120),
                 click: ButtonHandler::Generic(GenericHandler::ResetBoard),
                 left: ButtonHandler::Generic(GenericHandler::Signal(HandlerResult::None)),
                 right: ButtonHandler::Generic(GenericHandler::Signal(HandlerResult::None)),
@@ -656,6 +656,19 @@ pub const DEVELOPER_MENU: ComponentMenuDefinition = ComponentMenuDefinition {
             Point::new(64, 61),
             FontSize::Sz7,
             &BLINKY_TAG,
+            ThemedColor::Fg,
+            Alignment::Center,
+        ),
+        StaticElement::Text(
+            Point::new(64, 80),
+            FontSize::Sz7,
+            &TEXT_HOSTNAME,
+            ThemedColor::Fg,
+            Alignment::Center,
+        ),
+        StaticElement::Hostname(
+            Point::new(64, 96),
+            FontSize::Sz12,
             ThemedColor::Fg,
             Alignment::Center,
         ),

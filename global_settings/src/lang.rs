@@ -1521,3 +1521,16 @@ pub const ERR_NOT_YET_IMPLEMENTED: LanguageString = LanguageString {
     ru: "Это не реализовано!", //MACHINE TRANSLATION
     de: "Dies ist nicht implementiert!" //MACHINE TRANSLATION
 };
+
+// These translations are from Wikipedia
+pub const TEXT_HOSTNAME: LanguageString = LanguageString {
+    en: "Hostname",
+    jp: "ホスト名",
+    fr: "Nom d'hôte",
+    es: "Nombre de host",
+    pt: "Nome do host",
+    zh: "主機名稱",
+    cn: "主機名稱",
+    ru: "Имя хоста",
+    de: "Hostname"
+};

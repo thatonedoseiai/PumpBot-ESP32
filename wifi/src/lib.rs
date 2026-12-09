@@ -60,6 +60,7 @@ pub struct PbWifi<'a> {
     pub netstack: Stack<'a>, // Runner<'a, Interface<'a>>,
     connected_info: Option<ConnectedInfo>,
     ap_cache: Rc<RefCell<Vec<AccessPointInfo>>>,
+    hostname: String,
 }
 
 impl<'a> PbWifi<'a> {
@@ -91,6 +92,7 @@ impl<'a> PbWifi<'a> {
             netstack,
             connected_info: None,
             ap_cache: Rc::new(RefCell::new(Vec::new())),
+            hostname: name,
         })
     }
 
@@ -142,6 +144,10 @@ impl<'a> PbWifi<'a> {
     pub fn get_wifis(&self) -> Ref<'_, Vec<AccessPointInfo>> {
         self.ap_cache.borrow()
         // Ok(self.wifi_mod.scan_n::<10>()?.0.to_vec())
+    }
+
+    pub fn get_hostname(&self) -> &str {
+        &self.hostname
     }
 
     pub async fn scan(&mut self) -> Result<(), WifiError> {
