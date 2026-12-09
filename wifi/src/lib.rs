@@ -73,8 +73,7 @@ impl<'a> PbWifi<'a> {
     pub fn new(spawner: Spawner, wifi: WIFI<'a>) -> Result<Self, WifiError> {
         let wifi_mod = WifiController::new(wifi, ControllerConfig::default())?;
 
-        let mac = interface_mac_address(InterfaceMacAddress::Station);
-        let name = format!("PB-{}", mac);
+        let name = String::from("PB-") + &format!("{}", interface_mac_address(InterfaceMacAddress::Station))[9..];
         let mut dhcp_config = DhcpConfig::default();
         dhcp_config.hostname = Some(heapless::String::<32>::from_str(&name).map_err(|_| WifiError::InvalidArguments)?);
         log::info!("setting hostname to {:?}", dhcp_config.hostname);
