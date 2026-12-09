@@ -43,6 +43,7 @@ use crate::menu_definitions::{
     SERVER_DETAILS_SETTINGS_MENU,
     PWM_WIZARD,
     LANGUAGE_SETTINGS_MENU,
+    DEVELOPER_MENU,
 };
 use crate::static_element::StaticElement;
 use crate::menus::titlescreen::TitleState;
@@ -254,7 +255,8 @@ enum MenuInternalState {
     },
     LanguageSettingsMenu {
         language: u8
-    }
+    },
+    DeveloperMenu,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -273,6 +275,7 @@ pub enum ComponentMenu {
     ServerDetailsSettingsMenu,
     PwmWizard,
     LanguageSettingsMenu,
+    DeveloperMenu,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -335,6 +338,7 @@ impl ComponentMenu {
             Self::ServerDetailsSettingsMenu => &SERVER_DETAILS_SETTINGS_MENU,
             Self::PwmWizard => &PWM_WIZARD,
             Self::LanguageSettingsMenu => &LANGUAGE_SETTINGS_MENU,
+            Self::DeveloperMenu => &DEVELOPER_MENU,
         }
     }
 
@@ -422,6 +426,7 @@ impl ComponentMenu {
             Self::LanguageSettingsMenu => MenuInternalState::LanguageSettingsMenu {
                 language: settings.lang.into()
             },
+            Self::DeveloperMenu => MenuInternalState::DeveloperMenu,
         }
     }
 }

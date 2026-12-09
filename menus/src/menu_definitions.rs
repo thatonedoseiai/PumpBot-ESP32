@@ -480,7 +480,7 @@ pub const SETTINGS_MENU: ComponentMenuDefinition = ComponentMenuDefinition {
                 left: OptionScrollerHandler::PrevOption,
                 right: OptionScrollerHandler::NextOption,
                 num_visible_elements: 6,
-                width: 128,
+                width: 123,
                 font_size: FontSize::Sz12,
                 options: OptionsGenerator::Menus(&[
                     (&TEXT_NETWORK_SETTINGS, Menu::ComponentMenu(ComponentMenu::WifiSettingsMenu)),
@@ -489,6 +489,7 @@ pub const SETTINGS_MENU: ComponentMenuDefinition = ComponentMenuDefinition {
                     (&TEXT_RGB_SETTINGS, Menu::ComponentMenu(ComponentMenu::RgbMenu)),
                     (&TEXT_PWM_WIZARD, Menu::CustomMenu(CustomMenu::PwmWizard)),
                     (&TEXT_LANGUAGE, Menu::ComponentMenu(ComponentMenu::LanguageSettingsMenu)),
+                    (&TEXT_SETTINGS_DEVELOPER, Menu::ComponentMenu(ComponentMenu::DeveloperMenu)),
                 ]),
             }),
     ],
@@ -612,6 +613,61 @@ pub const LANGUAGE_SETTINGS_MENU: ComponentMenuDefinition = ComponentMenuDefinit
     ],
     static_elements: &LANG.static_elements[0..LANG.static_elements.len() - 1],
     left_btn: LANG.left_btn,
+    right_btn: MenuHandler::Generic(GenericHandler::Signal(HandlerResult::None)),
+};
+
+const BLUE_TAG: LanguageString = LanguageString::const_string("@balloonboiblue");
+const BLINKY_TAG: LanguageString = LanguageString::const_string("@blinkybloon");
+pub const DEVELOPER_MENU: ComponentMenuDefinition = ComponentMenuDefinition {
+    components: &[
+        ComponentDefinition::Button(
+            &ButtonDefinition {
+                pos: Point::new(20, 110),
+                click: ButtonHandler::Generic(GenericHandler::ResetBoard),
+                left: ButtonHandler::Generic(GenericHandler::Signal(HandlerResult::None)),
+                right: ButtonHandler::Generic(GenericHandler::Signal(HandlerResult::None)),
+                font_size: FontSize::Sz12,
+                text: ButtonTextGenerator::LangStr(&TEXT_FACTORY_RESET),
+            }),
+    ],
+    static_elements: &[
+        StaticElement::Text(
+            Point::new(64, 15),
+            FontSize::Sz12,
+            &TEXT_SETTINGS_DEVELOPER,
+            ThemedColor::Fg,
+            Alignment::Center,
+        ),
+        StaticElement::Text(
+            Point::new(64, 40),
+            FontSize::Sz12,
+            &TEXT_SETTINGS_CREDITS,
+            ThemedColor::Fg,
+            Alignment::Center,
+        ),
+        StaticElement::Text(
+            Point::new(64, 53),
+            FontSize::Sz7,
+            &BLUE_TAG,
+            ThemedColor::Fg,
+            Alignment::Center,
+        ),
+        StaticElement::Text(
+            Point::new(64, 61),
+            FontSize::Sz7,
+            &BLINKY_TAG,
+            ThemedColor::Fg,
+            Alignment::Center,
+        ),
+        StaticElement::Text(
+            BACK_BUTTON_POINT,
+            FontSize::Sz7,
+            &TEXT_BACK,
+            ThemedColor::Fg,
+            Alignment::Left,
+        ),
+    ],
+    left_btn: MenuHandler::Generic(GenericHandler::Signal(HandlerResult::Back)),
     right_btn: MenuHandler::Generic(GenericHandler::Signal(HandlerResult::None)),
 };
 // TODO: might want to make a done signal somehow

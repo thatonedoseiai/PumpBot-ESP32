@@ -17,6 +17,7 @@ use esp_radio::wifi::AuthenticationMethod;
 use ledc::LedMode;
 use embassy_futures::block_on;
 use core::cell::RefCell;
+use esp_hal::system::software_reset;
 
 #[derive(Debug, Copy, Clone)]
 pub enum HandlerError {
@@ -62,6 +63,7 @@ pub enum GenericHandler {
     SetLanguageAndRedraw,
     ConnectDisconnectWifi,
     ConnectServer,
+    ResetBoard,
 }
 
 impl GenericHandler {
@@ -147,6 +149,9 @@ impl Handler<()> for GenericHandler {
                     panic!("Handler::ConnectServer used on bad menu!");
                 }
             },
+            Self::ResetBoard => {
+                software_reset();
+            }
         }
     }
 }
