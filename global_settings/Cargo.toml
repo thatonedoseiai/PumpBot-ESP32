@@ -4,5 +4,10 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+anyhow = { version = "1.0.105", default-features = false }
 embassy-sync = "0.8.0"
 embedded-graphics = "0.8.2"
+serde = { version = "1.0.230", default-features = false, features = ["alloc", "derive", "rc", "serde_derive"] }
+serde_json = { version = "1.0.157", default-features = false, features = ["alloc"] }
+littlefs2 = { git = "https://github.com/Tortus-exe/littlefs2.git" }
+flash_storage = { path = "../flash_storage" }

@@ -454,7 +454,7 @@ pub const DISPLAY_SETTINGS_SETUP: ComponentMenuDefinition = ComponentMenuDefinit
         ),
     ],
     left_btn: MenuHandler::Generic(GenericHandler::Signal(HandlerResult::Back)),
-    right_btn: MenuHandler::Generic(GenericHandler::Signal(HandlerResult::Transition(Menu::CustomMenu(CustomMenu::HomeMenu)))),
+    right_btn: MenuHandler::Generic(GenericHandler::SaveConfigAndSignal(HandlerResult::Transition(Menu::CustomMenu(CustomMenu::HomeMenu)))),
 };
 
 pub const SCRIPT_BROWSER: ComponentMenuDefinition = ComponentMenuDefinition {
@@ -502,7 +502,7 @@ pub const SETTINGS_MENU: ComponentMenuDefinition = ComponentMenuDefinition {
             Alignment::Left,
         ),
     ],
-    left_btn: MenuHandler::Generic(GenericHandler::Signal(HandlerResult::Back)),
+    left_btn: MenuHandler::Generic(GenericHandler::SaveConfigAndSignal(HandlerResult::Back)),
     right_btn: MenuHandler::Generic(GenericHandler::Signal(HandlerResult::None)),
 };
 
@@ -623,7 +623,7 @@ pub const DEVELOPER_MENU: ComponentMenuDefinition = ComponentMenuDefinition {
         ComponentDefinition::Button(
             &ButtonDefinition {
                 pos: Point::new(20, 120),
-                click: ButtonHandler::Generic(GenericHandler::ResetBoard),
+                click: ButtonHandler::Generic(GenericHandler::ResetBoardAndDestroyConfig),
                 left: ButtonHandler::Generic(GenericHandler::Signal(HandlerResult::None)),
                 right: ButtonHandler::Generic(GenericHandler::Signal(HandlerResult::None)),
                 font_size: FontSize::Sz12,

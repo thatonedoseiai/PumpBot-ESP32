@@ -5,6 +5,7 @@ use core::ops::{Add, Sub, Mul};
 use core::num::Saturating;
 use crate::rgb;
 use embedded_graphics::pixelcolor::{Rgb565, Rgb888};
+use serde::{Serialize, Deserialize};
 
 #[derive(Debug, Clone, Copy)]
 pub enum ColorConversionError {
@@ -13,7 +14,7 @@ pub enum ColorConversionError {
 }
 
 /// The main structure of RGB colours used throughout the project.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RGB {
     pub r: u8,
     pub g: u8,

@@ -8,6 +8,7 @@ extern crate alloc;
 use esp_hal::gpio::{AnyPin, Output, OutputConfig, Level, DriveMode};
 use esp_hal::ledc::{timer::Timer, LowSpeed, channel::{Error, Channel, Number, ChannelIFace, config::Config}, Ledc};
 use global_settings::rgb::RGB;
+pub use global_settings::ledmode::LedMode;
 use alloc::sync::Arc;
 use embedded_hal::pwm::SetDutyCycle;
 use embassy_executor::Spawner;
@@ -33,15 +34,6 @@ impl fmt::Display for LedcError {
 }
 
 type RwLock<T> = embassy_sync::rwlock::RwLock<CriticalSectionRawMutex, T>;
-
-/// Represents an operating mode of the LED cycling engine.
-#[derive(Clone, Copy, Debug)]
-pub enum LedMode {
-    Solid(RGB),
-    Fade(RGB, RGB),
-    Rainbow,
-    Off,
-}
 
 /// Represents the state of all the LEDs. `speed_ms` is the delay (in ms) between updates of the
 /// LED colour/brightness, i.e. the period between LED updates.
@@ -199,6 +191,10 @@ impl LedController {
         let mut s = self.state.write().await;
         s.speed_ms = speed_ms;
         // log::info!("LED STATE UNLOCKED");
+    }
+
+    pub async fn get_speed(&self) -> u64 {
+        self.state.read().await.speed_ms
     }
 
     pub async fn get_mode(&self) -> LedMode {

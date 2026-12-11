@@ -7,7 +7,10 @@ extern crate alloc;
 
 pub mod lang;
 pub mod rgb;
+pub mod save_file;
+pub mod ledmode;
 
+use serde::{Deserialize, Serialize};
 use crate::lang::Lang;
 use crate::rgb::{RGB, hsv_to_rgb};
 // use fontfile::rgb::RGB;
@@ -60,7 +63,7 @@ impl ToString for PbGlobalSettings {
     }
 }
 
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Copy, Clone, Deserialize, Serialize)]
 pub enum Theme {
     Dark,
     Light,

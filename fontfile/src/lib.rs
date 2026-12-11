@@ -519,7 +519,7 @@ impl PbFont {
                 let mut rgb_vec = timed!("create decompressed vec", vec![rgb![0,0,0]; decompressed_len / 3]); // rgb AND transpose as well
                 let (mut x, mut y) = (0,0);
                 let bufwidth = cm.width as usize;
-                let bufheight = (cm.height / 3).into();
+                let bufheight: usize = (cm.height / 3).into();
                 timed!("transpose", {
                 for pixel in (&decompressed).iter().array_chunks::<3>() {
                     rgb_vec[y * bufwidth + x] = rgb![*pixel[0], *pixel[1], *pixel[2]];

@@ -74,7 +74,7 @@ use ledc::{LedController, LedPeripherals, LedMode};
 // use pwm::{OutputCtl, OutputPeripherals, Action};
 use pwm::Pwm;
 use fontfile::{FontSize, PbFont, pb_font_renderer::PbFontRenderer};
-use global_settings::{PB_GLOBAL_SETTINGS, Theme};
+use global_settings::{PB_GLOBAL_SETTINGS, Theme, save_file::SaveFile};
 // use ilidriver::ILIDriver;
 use flash_storage::PbFlashStorage;
 use dummy_pin::DummyPin;
@@ -335,11 +335,18 @@ async fn init_board(spawner: Spawner, peripherals: Peripherals) -> anyhow::Resul
         pb_server_connection,
         backlight_channel,
         10,
+        fs.clone(),
     );
 
     let menu_loop_res = run_menu_loop(
         spawner, 
-        Menu::CustomMenu(CustomMenu::Title), 
+        if SaveFile::exists(&fs) {
+            let s = SaveFile::load(&fs)?;
+            io_handles.apply_savefile(s).await.map_err(|e| PbError::LedcError(e))?;
+            Menu::CustomMenu(CustomMenu::HomeMenu)
+        } else {
+            Menu::CustomMenu(CustomMenu::Title)
+        }, 
         &mut io_handles).await;
     match menu_loop_res {
         Ok(_) => Ok(()),

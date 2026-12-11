@@ -94,6 +94,7 @@ use embedded_graphics::{
 use global_settings::{
     PB_GLOBAL_SETTINGS,
     PbGlobalSettings,
+    save_file::SaveFile,
     rgb,
     rgb::RGB,
     Theme
@@ -114,10 +115,13 @@ use futures_util::stream::{
     iter,
     StreamExt
 };
+use littlefs2::fs::Filesystem;
+use flash_storage::PbFlashStorage;
 
 use core::cell::RefCell;
 use core::ops::Deref;
 use alloc::{
+    sync::Arc,
     vec::Vec, 
     vec, 
     string::String,
@@ -594,6 +598,7 @@ pub struct IOHandles<'a> {
     pub server: ServerConnection,
     pub backlight: Channel<'a, LowSpeed>,
     pub backlight_brightness_pct: u8,
+    pub fs: Arc<Filesystem<'static, PbFlashStorage<'static>>>,
 }
 
 impl<'a> IOHandles<'a> {
@@ -608,14 +613,43 @@ impl<'a> IOHandles<'a> {
         server: ServerConnection,
         backlight: Channel<'a, LowSpeed>,
         backlight_brightness_pct: u8,
+        fs: Arc<Filesystem<'static, PbFlashStorage<'static>>>
     ) -> IOHandles<'a> {
-        Self { screen, leddriver, pwm_output, font, button, rotenc, wifi, server, backlight, backlight_brightness_pct }
+        Self { screen, leddriver, pwm_output, font, button, rotenc, wifi, server, backlight, backlight_brightness_pct, fs }
     }
 
     pub fn set_brightness_pct(&mut self, pct: u8) -> Result<(), esp_hal::ledc::channel::Error> {
         self.backlight.set_duty(pct)?;
         self.backlight_brightness_pct = pct;
         Ok(())
+    }
+
+    pub async fn apply_savefile(&mut self, s: SaveFile) -> Result<(), esp_hal::ledc::channel::Error> {
+        {
+            let mut settings = PB_GLOBAL_SETTINGS.write().await;
+            settings.lang = s.lang;
+            settings.theme = s.theme;
+        }
+        self.set_brightness_pct(s.brightness)?;
+        self.leddriver.set_brightness(s.led_brightness).await;
+        self.leddriver.set_speed(s.led_speed).await;
+        self.leddriver.set_mode(s.led_mode).await;
+        Ok(())
+    }
+
+    pub async fn to_savefile(&self) -> SaveFile {
+        let (lang, theme) = {
+            let settings = PB_GLOBAL_SETTINGS.read().await;
+            (settings.lang, settings.theme)
+        };
+        let led_brightness = self.leddriver.get_brightness().await;
+        let led_speed = self.leddriver.get_speed().await;
+        let led_mode = self.leddriver.get_mode().await;
+        SaveFile {
+            lang, theme,
+            brightness: self.backlight_brightness_pct,
+            led_brightness, led_speed, led_mode
+        }
     }
 }
 

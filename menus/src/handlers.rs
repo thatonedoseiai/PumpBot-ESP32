@@ -2,7 +2,7 @@ use crate::components::{ButtonState, OptionSwitchState, OptionSwitchMode, Compon
 use crate::{ComponentMenu, ComponentMenuInAction, Menu, IOHandles, MenuInternalState, ComponentMenuDefinition};
 use alloc::borrow::Cow;
 use alloc::vec::Vec;
-use global_settings::{lang::{Lang, LanguageString, TEXT_CONNECT, TEXT_DISCONNECT, TEXT_CUSTOM}, PB_GLOBAL_SETTINGS, rgb::RGB, rgb, Theme};
+use global_settings::{lang::{Lang, LanguageString, TEXT_CONNECT, TEXT_DISCONNECT, TEXT_CUSTOM}, PB_GLOBAL_SETTINGS, rgb::RGB, rgb, Theme, save_file::SaveFile};
 use alloc::string::{ToString, String};
 use esp_radio::wifi::{Ssid, WifiError, ap::AccessPointInfo};
 use core::str::FromStr;
@@ -58,12 +58,13 @@ pub trait Handler<S> {
 // GENERIC {{{
 pub enum GenericHandler {
     Print(&'static str),
+    SaveConfigAndSignal(HandlerResult),
     Signal(HandlerResult),
     SetLanguageAndTransition(Menu),
     SetLanguageAndRedraw,
     ConnectDisconnectWifi,
     ConnectServer,
-    ResetBoard,
+    ResetBoardAndDestroyConfig,
 }
 
 impl GenericHandler {
@@ -99,6 +100,11 @@ impl Handler<()> for GenericHandler {
             Self::Print(s) => {
                 log::info!("{s}");
                 Ok(HandlerResult::None)
+            },
+            Self::SaveConfigAndSignal(s) => {
+                let save = h.to_savefile().await;
+                save.save(&h.fs)?;
+                Ok(s.clone())
             },
             Self::Signal(s) => {
                 Ok(s.clone())
@@ -149,7 +155,11 @@ impl Handler<()> for GenericHandler {
                     panic!("Handler::ConnectServer used on bad menu!");
                 }
             },
-            Self::ResetBoard => {
+            Self::ResetBoardAndDestroyConfig => {
+                let res = SaveFile::remove(&h.fs);
+                if let Err(e) = res {
+                    log::error!("error removing save file! {}", e);
+                }
                 software_reset();
             }
         }

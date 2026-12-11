@@ -4,9 +4,10 @@
 //! `TEXT_LANGUAGE_NAME[Fr]` will return the name "français".
 
 use core::ops::Index;
+use serde::{Deserialize, Serialize};
 
 /// Represents a language that [LanguageString]s support.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Serialize)]
 pub enum Lang {
     En,
     Jp,
