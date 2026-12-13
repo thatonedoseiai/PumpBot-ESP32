@@ -548,7 +548,22 @@ pub const RGB_MENU: ComponentMenuDefinition = ComponentMenuDefinition {
                 initial_value: InitialValueGenerator::LedBrightness,
             }),
     ],
-    static_elements: &[],
+    static_elements: &[
+        StaticElement::Text(
+            Point::new(64, 15),
+            FontSize::Sz12,
+            &TEXT_RGB_SETTINGS,
+            ThemedColor::Fg,
+            Alignment::Center,
+        ),
+        StaticElement::Text(
+            BACK_BUTTON_POINT,
+            FontSize::Sz7,
+            &TEXT_BACK,
+            ThemedColor::Fg,
+            Alignment::Left,
+        ),
+    ],
     left_btn: MenuHandler::Generic(GenericHandler::Signal(HandlerResult::Back)),
     right_btn: MenuHandler::Generic(GenericHandler::Signal(HandlerResult::None)),
 };
