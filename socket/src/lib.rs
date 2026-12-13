@@ -127,7 +127,9 @@ impl ServerResponse {
                             flag_set_value) {
             (true, false, false, false) => {
                 let timeout = u16::from_be_bytes(v[1..=2].try_into().map_err(|_| ServerResponseDecodeError::NotEnoughArguments(v[0], 5, v.len()))?);
-                let time = u16::from_be_bytes(v[3..=4].try_into().map_err(|_| ServerResponseDecodeError::NotEnoughArguments(v[0], 5, v.len()))?);
+                // TODO: time not implemented here!
+                // let time = u16::from_be_bytes(v[3..=4].try_into().map_err(|_| ServerResponseDecodeError::NotEnoughArguments(v[0], 5, v.len()))?);
+                let time = 0;
                 Ok(ServerResponse::new(ServerResponseAction::BlockHid(timeout), ServerResponseType::Receiving, time))
             },
             (true, false, true, false) => {

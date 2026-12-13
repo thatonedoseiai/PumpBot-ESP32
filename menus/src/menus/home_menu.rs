@@ -6,7 +6,7 @@ use embedded_graphics::{
     primitives::{PrimitiveStyle, PrimitiveStyleBuilder, Rectangle, Circle, Arc, Line},
     pixelcolor::Rgb565,
 };
-use embassy_futures::select::{Either4, select4};
+use embassy_futures::select::{Either5, select5};
 use global_settings::{PB_GLOBAL_SETTINGS, Theme, rgb, rgb::RGB};
 use pwm::{PwmNumber, Command, PwmAction, PwmPinState, PwmPinInfo};
 use button_idf::{ButtonEventKind, ButtonType};
@@ -14,6 +14,7 @@ use rotenc::Direction;
 use alloc::string::ToString;
 use socket::{ ServerResponse, ServerResponseAction };
 use alloc::vec::Vec;
+use embassy_time::{Timer, Duration, Instant};
 
 #[derive(Debug, Copy, Clone, PartialEq)]
 enum HomeMenuMode {
@@ -29,6 +30,7 @@ pub struct HomeMenu {
     pwm1_undraw: Rectangle,
     pwm2_undraw: Rectangle,
     pwm3_undraw: Rectangle,
+    timer_initial_deadline: Option<u64>,
 }
 
 const HID_TIMEOUT_STRING: &str = "⟴⟶";
@@ -44,7 +46,7 @@ fn encode_pin_state(p: PwmPinInfo) -> Vec<u8> {
 impl HomeMenu {
     const CHANNEL_BOX: Rectangle = Rectangle::new(Point::new(0, 0), Size::new(40, 30));
 
-    pub const fn new() -> Self {
+    pub const fn new(t: Option<u64>) -> Self {
         HomeMenu {
             mode: HomeMenuMode::Browse,
             selected_channel: PwmNumber::Pwm0,
@@ -53,6 +55,7 @@ impl HomeMenu {
             pwm1_undraw: Rectangle::zero(),
             pwm2_undraw: Rectangle::zero(),
             pwm3_undraw: Rectangle::zero(),
+            timer_initial_deadline: t,
         }
     }
 
@@ -148,12 +151,27 @@ impl HomeMenu {
         Ok(())
     }
 
+    fn draw_hid_block_indicator(h: &mut IOHandles<'_>) -> anyhow::Result<()> {
+        h.font.font.borrow_mut().set_size(FontSize::Sz12)?;
+        let bt = Text::with_alignment(
+            HID_TIMEOUT_STRING,
+            Point::new(100, 15),
+            &h.font,
+            Alignment::Right);
+        bt.draw(&mut h.screen)?;
+        Ok(())
+    }
+
     pub(crate) async fn run(&mut self, h: &mut IOHandles<'_>) -> anyhow::Result<MenuSignal> {
         let theme = PB_GLOBAL_SETTINGS.read().await.theme;
         h.screen.clear(theme.bg().as_rgb565())?;
         h.font.fgcol = theme.fg();
         h.font.bgcol = theme.bg();
         h.font.font.borrow_mut().set_size(FontSize::Sz14)?;
+        let mut hid_deadline = self.timer_initial_deadline;
+        if let Some(_) = hid_deadline {
+            Self::draw_hid_block_indicator(h)?;
+        }
 
         Text::with_alignment("⚙", Point::new(123, 155), &h.font, Alignment::Right).draw(&mut h.screen)?;
         h.font.font.borrow_mut().set_size(FontSize::Sz12)?;
@@ -177,6 +195,13 @@ impl HomeMenu {
                 .draw(&mut h.screen)?;
         }
 
+        let hid_blocking_text = Text::with_alignment(
+            HID_TIMEOUT_STRING,
+            Point::new(100, 15),
+            &h.font,
+            Alignment::Right);
+        let hid_blocking_undraw_box = hid_blocking_text.bounding_box();
+
         self.draw_main_dial(false, &theme, h).await?;
         self.draw_channel(PwmNumber::Pwm1, &theme, h).await?;
         self.draw_channel(PwmNumber::Pwm0, &theme, h).await?;
@@ -188,29 +213,37 @@ impl HomeMenu {
         h.server.enable_receive_packets();
 
         loop {
-            let result = select4(
+            let result = select5(
                 h.rotenc.receive(0),
                 h.button.receive(),
                 h.pwm_output.wait_result(),
                 h.server.receive(),
+                async {
+                    log::info!("timer time: {:?}", hid_deadline.map(|k| k - u64::min(Instant::now().as_ticks(), k)));
+                    if let Some(t) = hid_deadline {
+                        Timer::at(Instant::from_ticks(t)).await;
+                    } else {
+                        core::future::pending::<()>().await;
+                    }
+                }
             ).await;
-            match (result, self.mode) {
-                (Either4::First(r), HomeMenuMode::Browse) => {
+            match (result, self.mode, hid_deadline) {
+                (Either5::First(r), HomeMenuMode::Browse, _) => {
                     self.next_selection();
                     self.draw_main_dial(false, &theme, h).await?;
                     self.draw_channel(PwmNumber::Pwm1, &theme, h).await?;
                     self.draw_channel(PwmNumber::Pwm0, &theme, h).await?;
                 },
-                (Either4::Second(b), _) => {
-                    match (&b.button_type, &b.event) {
-                        (ButtonType::Right, ButtonEventKind::Down) => {
+                (Either5::Second(b), _, hid_deadline) => {
+                    match (&b.button_type, &b.event, hid_deadline) {
+                        (ButtonType::Right, ButtonEventKind::Down, _) => {
                             // transition to settings menu
                             // todo!("transition to settings menu")
                             h.pwm_output.send_await(Command::new(PwmAction::DisablePwm, 0)).await;
                             h.server.disable_receive_packets();
-                            return Ok(MenuSignal::Transition(Menu::ComponentMenu(ComponentMenu::Settings)));
+                            return Ok(MenuSignal::TransitionAndSetSelfTimeout(Menu::ComponentMenu(ComponentMenu::Settings), hid_deadline));
                         },
-                        (ButtonType::Left, ButtonEventKind::Down) => {
+                        (ButtonType::Left, ButtonEventKind::Down, None) => {
                             h.pwm_output.send_await(Command::new(
                                 PwmAction::Toggle(self.selected_channel), 
                                 0 
@@ -218,7 +251,7 @@ impl HomeMenu {
                             let state = self.selected_channel.get_state().await;
                             self.draw_channel(self.selected_channel, &theme, h).await?;
                         },
-                        (ButtonType::Rotenc, ButtonEventKind::Down) => {
+                        (ButtonType::Rotenc, ButtonEventKind::Down, None) => {
                             self.mode = match self.mode {
                                 HomeMenuMode::Edit => HomeMenuMode::Browse,
                                 HomeMenuMode::Browse => HomeMenuMode::Edit,
@@ -228,7 +261,7 @@ impl HomeMenu {
                         _ => ()
                     }
                 },
-                (Either4::First(r), HomeMenuMode::Edit) => {
+                (Either5::First(r), HomeMenuMode::Edit, None) => {
                     // control PWM values
                     let state = self.selected_channel.get_state().await;
                     if r > 0 {
@@ -255,20 +288,22 @@ impl HomeMenu {
                         )).await;
                     }
                 },
-                (Either4::Third(_), mode) => {
+                (Either5::First(r), HomeMenuMode::Edit, Some(_)) => { },
+                (Either5::Third(_), mode, _) => {
                     self.draw_main_dial(mode == HomeMenuMode::Edit, &theme, h).await?;
                     self.draw_channel(PwmNumber::Pwm1, &theme, h).await?;
                     self.draw_channel(PwmNumber::Pwm0, &theme, h).await?;
                 }
-                (Either4::Fourth(cmd), _) => {
-                    // draw HID blocking string
+                (Either5::Fourth(cmd), _, _) => {
                     let unwrapped_cmd = cmd?;
                     let action = unwrapped_cmd.action;
                     let time = unwrapped_cmd.time as u64 * 10;
                     match action {
                         ServerResponseAction::BlockHid(time) => {
                             let millis = time as u64 * 10;
-                            todo!("block HID for amount of time");
+                            let instant_deadline = Instant::now() + Duration::from_millis(millis);
+                            hid_deadline = Some(instant_deadline.as_ticks());
+                            Self::draw_hid_block_indicator(h)?;
                         },
                         ServerResponseAction::BlockHidRelative(time) => {
                             let millis = time as u64 * 10;
@@ -310,7 +345,11 @@ impl HomeMenu {
                     self.draw_main_dial(self.mode == HomeMenuMode::Edit, &theme, h).await?;
                     self.draw_channel(PwmNumber::Pwm1, &theme, h).await?;
                     self.draw_channel(PwmNumber::Pwm0, &theme, h).await?;
-                }
+                },
+                (Either5::Fifth(_), _, _) => {
+                    hid_deadline = None;
+                    hid_blocking_undraw_box.into_styled(Self::undraw_style(&theme)).draw(&mut h.screen)?;
+                },
             }
             // let text = Text::with_alignment("menu", Point::new(10, 20), &h.font, Alignment::Left);
             // text.draw(&mut h.screen)?;

@@ -343,7 +343,7 @@ async fn init_board(spawner: Spawner, peripherals: Peripherals) -> anyhow::Resul
         if SaveFile::exists(&fs) {
             let s = SaveFile::load(&fs)?;
             io_handles.apply_savefile(s).await.map_err(|e| PbError::LedcError(e))?;
-            Menu::CustomMenu(CustomMenu::HomeMenu)
+            Menu::CustomMenu(CustomMenu::HomeMenu(None))
         } else {
             Menu::CustomMenu(CustomMenu::Title)
         }, 

@@ -454,7 +454,7 @@ pub const DISPLAY_SETTINGS_SETUP: ComponentMenuDefinition = ComponentMenuDefinit
         ),
     ],
     left_btn: MenuHandler::Generic(GenericHandler::Signal(HandlerResult::Back)),
-    right_btn: MenuHandler::Generic(GenericHandler::SaveConfigAndSignal(HandlerResult::Transition(Menu::CustomMenu(CustomMenu::HomeMenu)))),
+    right_btn: MenuHandler::Generic(GenericHandler::SaveConfigAndSignal(HandlerResult::Transition(Menu::CustomMenu(CustomMenu::HomeMenu(None))))),
 };
 
 pub const SCRIPT_BROWSER: ComponentMenuDefinition = ComponentMenuDefinition {

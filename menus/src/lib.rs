@@ -156,6 +156,7 @@ enum MenuSignal {
     Back,
     BackN(u8),
     Transition(Menu),
+    TransitionAndSetSelfTimeout(Menu, Option<u64>),
     Return,
 }
 
@@ -286,7 +287,7 @@ pub enum ComponentMenu {
 pub enum CustomMenu {
     Title,
     SetupMethod,
-    HomeMenu,
+    HomeMenu(Option<u64>),
     PwmWizard,
 }
 
@@ -580,7 +581,7 @@ impl MenuStateBehaviour for CustomMenu {
         match self {
             Self::Title => TitleState::new().run(h).await,
             Self::SetupMethod => SetupMethodState::new().run(h).await,
-            Self::HomeMenu => HomeMenu::new().run(h).await,
+            Self::HomeMenu(t) => HomeMenu::new(t).run(h).await,
             Self::PwmWizard => PwmWizardState::new().run(h).await,
         }
     }
@@ -673,6 +674,15 @@ pub async fn run_menu_loop(_: Spawner, start_menu: Menu, io_handles: &mut IOHand
                 menu_stack.push(menu);
                 menu = m; 
             },
+            MenuSignal::TransitionAndSetSelfTimeout(m, new_t) => {
+                if let Menu::CustomMenu(CustomMenu::HomeMenu(t)) = menu {
+                    menu_stack.push(Menu::CustomMenu(CustomMenu::HomeMenu(new_t)));
+                } else {
+                    log::error!("MenuSignal::TransitionAndSetSelfTimeout used for a menu other than the Home Menu! Falling back to MenuSignal::Transition behaviour...");
+                    menu_stack.push(menu);
+                }
+                menu = m;
+            }
             MenuSignal::Back => {
                 let maybe_menu = menu_stack.pop();
                 if let Some(m) = maybe_menu {
