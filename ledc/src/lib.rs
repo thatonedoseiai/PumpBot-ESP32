@@ -166,7 +166,6 @@ impl LedController {
         Ok(Self { state: inner_arc })
     }
 
-    // TODO: add the errors or make it async
     /// Sets the current operating mode of the LED driver to `mode`.
     pub async fn set_mode(&self, mode: LedMode) {
         let mut s = self.state.write().await;

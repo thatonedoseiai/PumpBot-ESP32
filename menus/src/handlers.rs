@@ -452,7 +452,9 @@ pub enum ValueSelectorHandler {
     IncrementBrightness,
     DecrementBrightness,
     IncrementLedBrightness,
-    DecrementLedBrightness
+    DecrementLedBrightness,
+    IncrementLedSpeed,
+    DecrementLedSpeed,
 }
 
 
@@ -517,6 +519,23 @@ impl Handler<ValueSelectorState> for ValueSelectorHandler {
                 if state.selection > state.definition.low_limit {
                     state.selection = state.selection.saturating_sub(1);
                     h.leddriver.set_brightness(state.selection as u8).await;
+                    state.draw(h).await?;
+                }
+                Ok(HandlerResult::None)
+            },
+            Self::IncrementLedSpeed => {
+                if state.selection < state.definition.high_limit {
+                    state.selection = state.selection.saturating_add(1);
+                    h.leddriver.set_speed((100 / (state.selection as u8)).into()).await;
+                    state.draw(h).await?;
+                }
+                Ok(HandlerResult::None)
+            },
+            Self::DecrementLedSpeed => {
+                // we cannot decrement past 1 because that's 0 and division by 0 is illegal
+                if state.selection > state.definition.low_limit.max(1) {
+                    state.selection = state.selection.saturating_sub(1);
+                    h.leddriver.set_speed((100 / state.selection as u8).into()).await;
                     state.draw(h).await?;
                 }
                 Ok(HandlerResult::None)
@@ -733,6 +752,7 @@ pub enum InitialValueGenerator {
     Const(ValueSelectorNumType),
     BacklightBrightness,
     LedBrightness,
+    LedSpeed,
 }
 
 impl InitialValueGenerator {
@@ -741,6 +761,7 @@ impl InitialValueGenerator {
             Self::Const(s) => *s,
             Self::BacklightBrightness => h.backlight_brightness_pct.into(),
             Self::LedBrightness => h.leddriver.get_brightness().await.into(),
+            Self::LedSpeed => (100 / h.leddriver.get_speed().await) as u32,
         }
     }
 }

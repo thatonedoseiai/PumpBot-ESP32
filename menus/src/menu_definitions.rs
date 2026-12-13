@@ -537,7 +537,7 @@ pub const RGB_MENU: ComponentMenuDefinition = ComponentMenuDefinition {
             }),
         ComponentDefinition::ValueSelector(
             &ValueSelectorDefinition {
-                pos: Point::new(64, 110),
+                pos: Point::new(32, 110),
                 click: ValueSelectorHandler::ToggleFocus,
                 left: ValueSelectorHandler::DecrementLedBrightness,
                 right: ValueSelectorHandler::IncrementLedBrightness,
@@ -546,6 +546,18 @@ pub const RGB_MENU: ComponentMenuDefinition = ComponentMenuDefinition {
                 low_limit: 0,
                 high_limit: 255,
                 initial_value: InitialValueGenerator::LedBrightness,
+            }),
+        ComponentDefinition::ValueSelector(
+            &ValueSelectorDefinition {
+                pos: Point::new(64, 110),
+                click: ValueSelectorHandler::ToggleFocus,
+                left: ValueSelectorHandler::DecrementLedSpeed,
+                right: ValueSelectorHandler::IncrementLedSpeed,
+                suffix: "%",
+                font_size: FontSize::Sz12,
+                low_limit: 1,
+                high_limit: 100,
+                initial_value: InitialValueGenerator::LedSpeed,
             }),
     ],
     static_elements: &[
