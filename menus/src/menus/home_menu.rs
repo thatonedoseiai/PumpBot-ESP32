@@ -3,7 +3,7 @@ use fontfile::FontSize;
 use embedded_graphics::{
     prelude::*,
     text::{Text, Alignment},
-    primitives::{PrimitiveStyle, PrimitiveStyleBuilder, Rectangle, Circle, Arc},
+    primitives::{PrimitiveStyle, PrimitiveStyleBuilder, Rectangle, Circle, Arc, Line},
     pixelcolor::Rgb565,
 };
 use embassy_futures::select::{Either4, select4};
@@ -159,11 +159,23 @@ impl HomeMenu {
         h.font.font.borrow_mut().set_size(FontSize::Sz12)?;
         Text::with_alignment("⏻", Point::new(5, 150), &h.font, Alignment::Left).draw(&mut h.screen)?;
         Text::with_alignment(
-            if h.wifi.is_connected() { "" } else { "" },
+            // if h.wifi.is_connected() { "" } else { "" },
+            "",
             Point::new(123, 15),
             &h.font,
             Alignment::Right)
             .draw(&mut h.screen)?;
+        // TODO: fix the no-wifi symbol
+        if !h.wifi.is_connected() {
+            let fg = theme.fg();
+            let bg = theme.bg();
+            Line::new(Point::new(123, 15), Point::new(123-12, 15-12))
+                .into_styled(PrimitiveStyle::with_stroke(theme.fg().as_rgb565(), 2))
+                .draw(&mut h.screen)?;
+            Line::new(Point::new(125, 15), Point::new(125-12, 15-12))
+                .into_styled(PrimitiveStyle::with_stroke(theme.bg().as_rgb565(), 2))
+                .draw(&mut h.screen)?;
+        }
 
         self.draw_main_dial(false, &theme, h).await?;
         self.draw_channel(PwmNumber::Pwm1, &theme, h).await?;
