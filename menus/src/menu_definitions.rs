@@ -145,7 +145,7 @@ pub const WIFI: ComponentMenuDefinition = ComponentMenuDefinition {
                 right: OptionScrollerHandler::NextOption,
                 num_visible_elements: 5,
                 width: 123,
-                font_size: FontSize::Sz12,
+                font_size: FontSize::Sz9,
                 options: OptionsGenerator::WifiGenerator,
             }),
         // ComponentDefinition::Button(
@@ -189,7 +189,7 @@ pub const WIFI_DETAILS: ComponentMenuDefinition = ComponentMenuDefinition {
     components: &[
         ComponentDefinition::TextBox(
             &TextBoxDefinition {
-                pos: Point::new(10, 50),
+                pos: Point::new(10, 54),
                 max_length: 30,
                 width: 120,
                 preview_chars: 10,
@@ -200,7 +200,7 @@ pub const WIFI_DETAILS: ComponentMenuDefinition = ComponentMenuDefinition {
             }),
         ComponentDefinition::TextBox(
             &TextBoxDefinition {
-                pos: Point::new(10, 90),
+                pos: Point::new(10, 94),
                 max_length: 64,
                 width: 120,
                 preview_chars: 10,
@@ -274,15 +274,15 @@ pub const WIFI_DETAILS: ComponentMenuDefinition = ComponentMenuDefinition {
             Alignment::Center,
         ),
         StaticElement::Text(
-            Point::new(64, 30),
-            FontSize::Sz7,
+            Point::new(64, 34),
+            FontSize::Sz9,
             &TEXT_NETWORK_NAME,
             ThemedColor::Fg,
             Alignment::Center,
         ),
         StaticElement::Text(
-            Point::new(64, 70),
-            FontSize::Sz7,
+            Point::new(64, 74),
+            FontSize::Sz9,
             &TEXT_PASSWORD,
             ThemedColor::Fg,
             Alignment::Center,
@@ -310,7 +310,7 @@ pub const SERVER_DETAILS: ComponentMenuDefinition = ComponentMenuDefinition {
     components: &[
         ComponentDefinition::TextBox(
             &TextBoxDefinition {
-                pos: Point::new(10, 50),
+                pos: Point::new(10, 58),
                 max_length: 16,
                 width: 120,
                 preview_chars: 10,
@@ -321,7 +321,7 @@ pub const SERVER_DETAILS: ComponentMenuDefinition = ComponentMenuDefinition {
             }),
         ComponentDefinition::TextBox(
             &TextBoxDefinition {
-                pos: Point::new(10, 90),
+                pos: Point::new(10, 98),
                 max_length: 5,
                 width: 120,
                 preview_chars: 10,
@@ -349,15 +349,15 @@ pub const SERVER_DETAILS: ComponentMenuDefinition = ComponentMenuDefinition {
             Alignment::Center,
         ),
         StaticElement::Text(
-            Point::new(64, 30),
-            FontSize::Sz7,
+            Point::new(64, 38),
+            FontSize::Sz9,
             &TEXT_SERVER_ADDR,
             ThemedColor::Fg,
             Alignment::Center,
         ),
         StaticElement::Text(
-            Point::new(64, 70),
-            FontSize::Sz7,
+            Point::new(64, 78),
+            FontSize::Sz9,
             &TEXT_PORT,
             ThemedColor::Fg,
             Alignment::Center,
@@ -426,14 +426,14 @@ pub const DISPLAY_SETTINGS_SETUP: ComponentMenuDefinition = ComponentMenuDefinit
         ),
         StaticElement::Text(
             Point::new(64, 40),
-            FontSize::Sz7,
+            FontSize::Sz9,
             &TEXT_THEME,
             ThemedColor::Fg,
             Alignment::Center,
         ),
         StaticElement::Text(
             Point::new(64, 120),
-            FontSize::Sz7,
+            FontSize::Sz9,
             &TEXT_BRIGHTNESS,
             ThemedColor::Fg,
             Alignment::Center,
@@ -479,9 +479,9 @@ pub const SETTINGS_MENU: ComponentMenuDefinition = ComponentMenuDefinition {
                 click: OptionScrollerHandler::TransitionToMenu,
                 left: OptionScrollerHandler::PrevOption,
                 right: OptionScrollerHandler::NextOption,
-                num_visible_elements: 6,
-                width: 123,
-                font_size: FontSize::Sz12,
+                num_visible_elements: 7,
+                width: 128,
+                font_size: FontSize::Sz9,
                 options: OptionsGenerator::Menus(&[
                     (&TEXT_NETWORK_SETTINGS, Menu::ComponentMenu(ComponentMenu::WifiSettingsMenu)),
                     (&TEXT_DISPLAY_SETTING, Menu::ComponentMenu(ComponentMenu::DisplaySettingsSettingsMenu)),
@@ -626,7 +626,7 @@ pub const DEVELOPER_MENU: ComponentMenuDefinition = ComponentMenuDefinition {
                 click: ButtonHandler::Generic(GenericHandler::ResetBoardAndDestroyConfig),
                 left: ButtonHandler::Generic(GenericHandler::Signal(HandlerResult::None)),
                 right: ButtonHandler::Generic(GenericHandler::Signal(HandlerResult::None)),
-                font_size: FontSize::Sz12,
+                font_size: FontSize::Sz9,
                 text: ButtonTextGenerator::LangStr(&TEXT_FACTORY_RESET),
             }),
     ],
@@ -668,7 +668,7 @@ pub const DEVELOPER_MENU: ComponentMenuDefinition = ComponentMenuDefinition {
         ),
         StaticElement::Hostname(
             Point::new(64, 96),
-            FontSize::Sz12,
+            FontSize::Sz9,
             ThemedColor::Fg,
             Alignment::Center,
         ),

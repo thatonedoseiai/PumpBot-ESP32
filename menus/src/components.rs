@@ -457,9 +457,31 @@ impl RunHandlers for OptionScrollerState {
 }
 
 impl OptionScrollerState {
-    const OPTION_HEIGHT: i32 = 20;
-    const TEXT_OFFSET: i32 = 5;
     const SCROLLBAR_WIDTH: u32 = 5;
+
+    const fn option_height(sz: FontSize) -> i32 {
+        match sz {
+            FontSize::Sz7 => 14,
+            FontSize::Sz9 => 16,
+            FontSize::Sz12 => 20,
+            FontSize::Sz14 => 24,
+            FontSize::Sz18 => 30,
+            FontSize::Sz24 => 36,
+            FontSize::Sz42 => 56,
+        }
+    }
+
+    const fn text_offset(sz: FontSize) -> i32 {
+        match sz {
+            FontSize::Sz7 => 1,
+            FontSize::Sz9 => 3,
+            FontSize::Sz12 => 5,
+            FontSize::Sz14 => 6,
+            FontSize::Sz18 => 9,
+            FontSize::Sz24 => 10,
+            FontSize::Sz42 => 12,
+        }
+    }
 
     const fn even_bg_rect_style(theme: &Theme) -> PrimitiveStyle<Rgb565> {
         PrimitiveStyleBuilder::new()
@@ -512,12 +534,13 @@ impl ComponentBehaviour for OptionScrollerState {
         let options = self.generated_options(h).await?;
         let f = &mut h.font;
         let theme = &PB_GLOBAL_SETTINGS.read().await.theme;
+        let option_height = Self::option_height(self.definition.font_size);
         f.bgcol = theme.bg();
         f.font.borrow_mut().set_size(self.definition.font_size)?;
         for i in 0..(core::cmp::min(self.definition.num_visible_elements, options.len())) {
             let option_index = i + self.page_start;
-            let rect_pos = self.definition.pos + Point::new(0, i32::try_from(i)? * Self::OPTION_HEIGHT);
-            let rect = Rectangle::new(rect_pos, Size::new(self.definition.width, Self::OPTION_HEIGHT as u32));
+            let rect_pos = self.definition.pos + Point::new(0, i32::try_from(i)? * option_height);
+            let rect = Rectangle::new(rect_pos, Size::new(self.definition.width, option_height as u32));
             rect.into_styled(
             if option_index % 2 == 0 {
                 Self::even_bg_rect_style(&theme)
@@ -536,16 +559,16 @@ impl ComponentBehaviour for OptionScrollerState {
             } else {
                 theme.bg()
             };
-            let option_text = Text::with_alignment(&options[option_index], rect_pos + Point::new(0, Self::OPTION_HEIGHT - Self::TEXT_OFFSET), &*f, Alignment::Left);
+            let option_text = Text::with_alignment(&options[option_index], rect_pos + Point::new(0, option_height - Self::text_offset(self.definition.font_size)), &*f, Alignment::Left);
             option_text.draw(&mut h.screen)?;
         }
 
         match self.mode {
             OptionScrollerMode::Unhighlighted => {
-                Rectangle::new(self.definition.pos, Size::new(self.definition.width, Self::OPTION_HEIGHT as u32 * self.definition.num_visible_elements as u32)).into_styled(Self::unhighlighted_outline_style(theme)).draw(&mut h.screen)?;
+                Rectangle::new(self.definition.pos, Size::new(self.definition.width, option_height as u32 * self.definition.num_visible_elements as u32)).into_styled(Self::unhighlighted_outline_style(theme)).draw(&mut h.screen)?;
             },
             OptionScrollerMode::Highlighted => {
-                Rectangle::new(self.definition.pos, Size::new(self.definition.width, Self::OPTION_HEIGHT as u32 * self.definition.num_visible_elements as u32)).into_styled(Self::highlighted_outline_style(theme)).draw(&mut h.screen)?;
+                Rectangle::new(self.definition.pos, Size::new(self.definition.width, option_height as u32 * self.definition.num_visible_elements as u32)).into_styled(Self::highlighted_outline_style(theme)).draw(&mut h.screen)?;
             },
             OptionScrollerMode::Selected => {}
         }

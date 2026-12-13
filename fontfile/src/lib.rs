@@ -53,6 +53,8 @@ use profiler::timed;
 #[cfg(target_os = "none")]
 const FONT_NAME_SIZE_7:  &Path = path!("/7pt.cbf");
 #[cfg(target_os = "none")]
+const FONT_NAME_SIZE_9:  &Path = path!("/9pt.cbf");
+#[cfg(target_os = "none")]
 const FONT_NAME_SIZE_12: &Path = path!("/12pt.cbf");
 #[cfg(target_os = "none")]
 const FONT_NAME_SIZE_14: &Path = path!("/14pt.cbf");
@@ -65,6 +67,8 @@ const FONT_NAME_SIZE_42: &Path = path!("/42pt.cbf");
 
 #[cfg(not(target_os = "none"))]
 const FONT_NAME_SIZE_7:  &Path = path!("./fs/7pt.cbf");
+#[cfg(not(target_os = "none"))]
+const FONT_NAME_SIZE_9:  &Path = path!("./fs/9pt.cbf");
 #[cfg(not(target_os = "none"))]
 const FONT_NAME_SIZE_12: &Path = path!("./fs/12pt.cbf");
 #[cfg(not(target_os = "none"))]
@@ -100,6 +104,7 @@ pub struct PbBg {
 #[derive(Debug, Clone, Copy)]
 pub enum FontSize {
     Sz7,
+    Sz9,
     Sz12,
     Sz14,
     Sz18,
@@ -111,6 +116,7 @@ impl From<FontSize> for u16 {
     fn from(val: FontSize) -> u16 {
         match val {
             FontSize::Sz7 => 7,
+            FontSize::Sz9 => 9,
             FontSize::Sz12 => 12,
             FontSize::Sz14 => 14,
             FontSize::Sz18 => 18,
@@ -246,6 +252,7 @@ impl FontSize {
     const fn as_path(&self) -> &Path {
         match self {
             FontSize::Sz7 =>  FONT_NAME_SIZE_7,
+            FontSize::Sz9 =>  FONT_NAME_SIZE_9,
             FontSize::Sz12 => FONT_NAME_SIZE_12,
             FontSize::Sz14 => FONT_NAME_SIZE_14,
             FontSize::Sz18 => FONT_NAME_SIZE_18,
@@ -257,6 +264,7 @@ impl FontSize {
     const fn default_advance(&self) -> u16 {
         match self {
             FontSize::Sz7 => 4,
+            FontSize::Sz9 => 6,
             FontSize::Sz12 => 9,
             FontSize::Sz14 => 11,
             FontSize::Sz18 => 14,

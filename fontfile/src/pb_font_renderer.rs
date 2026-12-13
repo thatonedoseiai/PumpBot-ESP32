@@ -193,6 +193,7 @@ impl TextRenderer for &PbFontRenderer {
     fn line_height(&self) -> u32 {
         match self.font.borrow().font_size {
             Some(FontSize::Sz7) => 10,
+            Some(FontSize::Sz9) => 12,
             Some(FontSize::Sz12) => 14,
             Some(FontSize::Sz14) => 18,
             Some(FontSize::Sz18) => 22,
