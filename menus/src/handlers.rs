@@ -511,6 +511,7 @@ impl Handler<ValueSelectorState> for ValueSelectorHandler {
 // OPTION SWITCH INITIAL OPTION GENERATOR {{{
 pub enum OptionSwitchInitialOptionGenerator {
     Const(usize),
+    Lang,
     WifiAuthMethod(&'static [AuthenticationMethod]),
     RGBMode,
 }
@@ -519,12 +520,21 @@ impl OptionSwitchInitialOptionGenerator {
     pub async fn generate(&self, menu_state: &MenuInternalState, h: &mut IOHandles<'_>) -> usize {
         match self {
             Self::Const(u) => *u,
+            Self::Lang => {
+                match menu_state {
+                    MenuInternalState::Lang { language } |
+                    MenuInternalState::LanguageSettingsMenu { language } => {
+                        (Into::<u8>::into(*language)) as usize
+                    },
+                    _ => panic!("bad use of Lang initial option generator!"),
+                }
+            }
             Self::WifiAuthMethod(t) => {
                 match menu_state {
                     MenuInternalState::WifiDetails { ap, .. } | MenuInternalState::WifiDetailsSettingsMenu { ap, .. } => {
                         t.iter().enumerate().filter(|(i, f)| Some(**f) == ap.auth_method).next().map(|a| a.0).unwrap_or(0)
                     },
-                    _ => panic!("bad use of WifiAuthMethod initial generator!")
+                    _ => panic!("bad use of WifiAuthMethod initial option generator!")
                 }
             },
             Self::RGBMode => {
@@ -536,7 +546,7 @@ impl OptionSwitchInitialOptionGenerator {
                         LedMode::Rainbow => 3,
                     }
                 } else {
-                    panic!("bad use of RGBMode initial generator!");
+                    panic!("bad use of RGBMode initial option generator!");
                 }
             },
         }

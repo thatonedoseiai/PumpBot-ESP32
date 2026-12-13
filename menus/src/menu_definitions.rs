@@ -93,7 +93,7 @@ pub const LANG: ComponentMenuDefinition = ComponentMenuDefinition {
                 click: OptionSwitchHandler::Generic(GenericHandler::SetLanguageAndTransition(Menu::CustomMenu(CustomMenu::SetupMethod))),
                 left: OptionSwitchHandler::PrevElementUpdateLang,
                 right: OptionSwitchHandler::NextElementUpdateLang,
-                initial_option: OptionSwitchInitialOptionGenerator::Const(0),
+                initial_option: OptionSwitchInitialOptionGenerator::Lang,
                 font_size: FontSize::Sz12,
                 options: &[
                     LanguageString::const_string(TEXT_LANGUAGE_NAME.const_index(Lang::En)),
@@ -596,7 +596,7 @@ pub const LANGUAGE_SETTINGS_MENU: ComponentMenuDefinition = ComponentMenuDefinit
                 click: OptionSwitchHandler::Generic(GenericHandler::SetLanguageAndRedraw),
                 left: OptionSwitchHandler::PrevElementUpdateLang,
                 right: OptionSwitchHandler::NextElementUpdateLang,
-                initial_option: OptionSwitchInitialOptionGenerator::Const(0),
+                initial_option: OptionSwitchInitialOptionGenerator::Lang,
                 font_size: FontSize::Sz12,
                 options: &[
                     LanguageString::const_string(TEXT_LANGUAGE_NAME.const_index(Lang::En)),
