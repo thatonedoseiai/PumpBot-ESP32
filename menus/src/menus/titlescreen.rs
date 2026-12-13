@@ -12,7 +12,7 @@ use embedded_graphics::{
     primitives::{Rectangle, PrimitiveStyleBuilder}
 };
 use profiler::{timed};
-use button_idf::ButtonType;
+use button_idf::{ButtonType, ButtonEvent, ButtonEventKind};
 use embassy_futures::select::{select, Either};
 use embassy_time::{Timer, Duration};
 use core::borrow::BorrowMut;
@@ -114,11 +114,19 @@ impl TitleState {
             let result = select(
                 Timer::after(Duration::from_secs(1)), 
                 async {
-                    while io_handles.button.receive().await.button_type != ButtonType::Rotenc { }
+                    loop {
+                        let k = io_handles.button.receive().await;
+                        if k.button_type == ButtonType::Rotenc {
+                            return k;
+                        }
+                    }
                 }
             ).await;
             match result {
-                Either::Second(_) => break,
+                Either::Second(ButtonEvent {
+                    button_type: ButtonType::Rotenc,
+                    event: ButtonEventKind::Down,
+                }) => break,
                 _ => {},
             };
         }
