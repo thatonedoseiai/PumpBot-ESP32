@@ -70,8 +70,8 @@ use button_idf::{
     ButtonEventKind
 };
 use embassy_futures::select::{
-    Either,
-    select
+    Either3,
+    select3
 };
 use wifi::PbWifi;
 use embedded_graphics::{
@@ -455,12 +455,13 @@ impl MenuStateBehaviour for ComponentMenu {
         h.font.bgcol = PB_GLOBAL_SETTINGS.read().await.theme.bg();
         cur_menu_state.draw_all_components(h).await?;
         loop {
-            let inp = select(
+            let inp = select3(
                 h.button.receive(),
                 h.rotenc.receive(0),
+                h.server.receive(),
             ).await;
             let signal: Option<HandlerResult> = match inp {
-                Either::Second(k) => {
+                Either3::Second(k) => {
                     match cur_menu_state.mode {
                         ComponentMenuMode::Browse => {
                             if let Some(m) = cur_menu_state.selected() {
@@ -486,15 +487,15 @@ impl MenuStateBehaviour for ComponentMenu {
                             }
                     }
                 },
-                Either::First(ButtonEvent {
+                Either3::First(ButtonEvent {
                     button_type: ButtonType::Left,
                     event: ButtonEventKind::Down
                 }) => Some(cur_menu_state.layout.left_btn.handle(&mut cur_menu_state, &mut internal_state, h).await?),
-                Either::First(ButtonEvent {
+                Either3::First(ButtonEvent {
                     button_type: ButtonType::Right,
                     event: ButtonEventKind::Down
                 }) => Some(cur_menu_state.layout.right_btn.handle(&mut cur_menu_state, &mut internal_state, h).await?),
-                Either::First(ButtonEvent {
+                Either3::First(ButtonEvent {
                     button_type: ButtonType::Rotenc,
                     event: ButtonEventKind::Down
                 }) => {
@@ -523,6 +524,10 @@ impl MenuStateBehaviour for ComponentMenu {
                         _ => None
                     }
                 },
+                Either3::Third(server_response) => {
+                    server_response?.handle_non_hid(&h.pwm_output, &h.server).await?;
+                    None
+                }
                 _ => None,
             };
             // println!("selecting {}", cur_menu_state.selected_component);

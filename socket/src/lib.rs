@@ -25,7 +25,7 @@ use embassy_futures::select::{
 use core::fmt;
 use core::write;
 use core::convert::From;
-use pwm::PwmNumber;
+use pwm::{PwmNumber, PwmAction, Command, PwmPinInfo, PwmPinState, Pwm};
 use alloc::string::{ToString, String};
 use alloc::vec::Vec;
 use alloc::vec;
@@ -166,6 +166,55 @@ impl ServerResponse {
             },
             _ => Err(ServerResponseDecodeError::IllegalCommand(v[0]))
         }
+    }
+
+    fn encode_pin_state(p: PwmPinInfo) -> Vec<u8> {
+        let mut buf = Vec::with_capacity(3);
+        buf.push((p.duty >> 8) as u8);
+        buf.push((p.duty & 0xff) as u8);
+        buf.push(if p.state == PwmPinState::On { 0 } else { 1 });
+        buf
+    }
+
+    pub async fn handle_non_hid(&self, pwm_output: &Pwm<'_>, server: &ServerConnection) -> anyhow::Result<()> {
+        let action = self.action;
+        let time = self.time as u64 * 10;
+        match action {
+            ServerResponseAction::BlockHid(_) | ServerResponseAction::BlockHidRelative(_) => { },
+            ServerResponseAction::ToggleChannel(c) => {
+                pwm_output.send_and_forget(Command::new(
+                    PwmAction::Toggle(c), time
+                )).await;
+            },
+            ServerResponseAction::ChannelOff(c) => {
+                pwm_output.send_and_forget(Command::new(
+                    PwmAction::Off(c), time
+                )).await;
+            },
+            ServerResponseAction::ChannelOn(c) => {
+                pwm_output.send_and_forget(Command::new(
+                    PwmAction::On(c), time
+                )).await;
+            },
+            ServerResponseAction::SetPwmValue(val, c) => {
+                pwm_output.send_and_forget(Command::new(
+                    PwmAction::SetDuty(c, val), time
+                )).await;
+            },
+            ServerResponseAction::SetPwmValueRelative(val, c) => {
+                pwm_output.send_and_forget(Command::new(
+                    PwmAction::SetDutyRelative(c, val), time
+                )).await;
+            },
+            ServerResponseAction::GetState(c) => {
+                let pin_info = c.get_state().await;
+                let encoded = Self::encode_pin_state(pin_info);
+                log::error!("sending pin state: {:?}", encoded);
+                server.send(encoded).await?;
+            },
+            ServerResponseAction::None => {},
+        };
+        Ok(())
     }
 }
 

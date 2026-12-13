@@ -35,14 +35,6 @@ pub struct HomeMenu {
 
 const HID_TIMEOUT_STRING: &str = "⟴⟶";
 
-fn encode_pin_state(p: PwmPinInfo) -> Vec<u8> {
-    let mut buf = Vec::with_capacity(3);
-    buf.push((p.duty >> 8) as u8);
-    buf.push((p.duty & 0xff) as u8);
-    buf.push(if p.state == PwmPinState::On { 0 } else { 1 });
-    buf
-}
-
 impl HomeMenu {
     const CHANNEL_BOX: Rectangle = Rectangle::new(Point::new(0, 0), Size::new(40, 30));
 
@@ -209,7 +201,9 @@ impl HomeMenu {
         // let ip = h.wifi.wget("http://ifconfig.me").await.unwrap();
         // log::error!("my ip! {}", ip);
 
+        // Doesn't do anything if already enabled
         h.pwm_output.send_await(Command::new(PwmAction::EnablePwm, 0)).await;
+        // Doesn't do anything if already enabled
         h.server.enable_receive_packets();
 
         loop {
@@ -238,9 +232,8 @@ impl HomeMenu {
                     match (&b.button_type, &b.event, hid_deadline) {
                         (ButtonType::Right, ButtonEventKind::Down, _) => {
                             // transition to settings menu
-                            // todo!("transition to settings menu")
-                            h.pwm_output.send_await(Command::new(PwmAction::DisablePwm, 0)).await;
-                            h.server.disable_receive_packets();
+                            // h.pwm_output.send_await(Command::new(PwmAction::DisablePwm, 0)).await;
+                            // h.server.disable_receive_packets();
                             return Ok(MenuSignal::TransitionAndSetSelfTimeout(Menu::ComponentMenu(ComponentMenu::Settings), hid_deadline));
                         },
                         (ButtonType::Left, ButtonEventKind::Down, None) => {
@@ -265,24 +258,12 @@ impl HomeMenu {
                     // control PWM values
                     let state = self.selected_channel.get_state().await;
                     if r > 0 {
-                        // let new_duty = if state.duty >= (99 * 163) {
-                        //     16383
-                        // } else {
-                        //     state.duty.saturating_add(163)
-                        // };
                         h.pwm_output.send_and_forget(Command::new(
-                            // PwmAction::SetDuty(self.selected_channel, new_duty), 
                             PwmAction::IncDutyPct(self.selected_channel, r.min(255) as u8),
                             0 
                         )).await;
                     } else {
-                        // let new_duty = if state.duty == 16383 {
-                        //     99 * 163
-                        // } else {
-                        //     state.duty.saturating_sub(163)
-                        // };
                         h.pwm_output.send_and_forget(Command::new(
-                            // PwmAction::SetDuty(self.selected_channel, new_duty), 
                             PwmAction::DecDutyPct(self.selected_channel, (-r).min(255) as u8),
                             0 
                         )).await;
@@ -309,38 +290,7 @@ impl HomeMenu {
                             let millis = time as u64 * 10;
                             todo!("block HID for relative amount of time");
                         },
-                        ServerResponseAction::ToggleChannel(c) => {
-                            h.pwm_output.send_and_forget(Command::new(
-                                PwmAction::Toggle(c), time
-                            )).await;
-                        },
-                        ServerResponseAction::ChannelOff(c) => {
-                            h.pwm_output.send_and_forget(Command::new(
-                                PwmAction::Off(c), time
-                            )).await;
-                        },
-                        ServerResponseAction::ChannelOn(c) => {
-                            h.pwm_output.send_and_forget(Command::new(
-                                PwmAction::On(c), time
-                            )).await;
-                        },
-                        ServerResponseAction::SetPwmValue(val, c) => {
-                            h.pwm_output.send_and_forget(Command::new(
-                                PwmAction::SetDuty(c, val), time
-                            )).await;
-                        },
-                        ServerResponseAction::SetPwmValueRelative(val, c) => {
-                            h.pwm_output.send_and_forget(Command::new(
-                                PwmAction::SetDutyRelative(c, val), time
-                            )).await;
-                        },
-                        ServerResponseAction::GetState(c) => {
-                            let pin_info = c.get_state().await;
-                            let encoded = encode_pin_state(pin_info);
-                            log::error!("sending pin state: {:?}", encoded);
-                            h.server.send(encoded).await?;
-                        },
-                        ServerResponseAction::None => {},
+                        _ => unwrapped_cmd.handle_non_hid(&h.pwm_output, &h.server).await?,
                     };
                     self.draw_main_dial(self.mode == HomeMenuMode::Edit, &theme, h).await?;
                     self.draw_channel(PwmNumber::Pwm1, &theme, h).await?;
@@ -351,8 +301,6 @@ impl HomeMenu {
                     hid_blocking_undraw_box.into_styled(Self::undraw_style(&theme)).draw(&mut h.screen)?;
                 },
             }
-            // let text = Text::with_alignment("menu", Point::new(10, 20), &h.font, Alignment::Left);
-            // text.draw(&mut h.screen)?;
         }
     }
 }
