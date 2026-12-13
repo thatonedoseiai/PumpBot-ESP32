@@ -126,16 +126,13 @@ impl ServerResponse {
                             flag_value_relative,
                             flag_set_value) {
             (true, false, false, false) => {
-                let timeout = u16::from_be_bytes(v[1..=2].try_into().map_err(|_| ServerResponseDecodeError::NotEnoughArguments(v[0], 5, v.len()))?);
-                // TODO: time not implemented here!
-                // let time = u16::from_be_bytes(v[3..=4].try_into().map_err(|_| ServerResponseDecodeError::NotEnoughArguments(v[0], 5, v.len()))?);
-                let time = 0;
-                Ok(ServerResponse::new(ServerResponseAction::BlockHid(timeout), ServerResponseType::Receiving, time))
+                // time for the next two are always 0 because they happen instantly always
+                let timeout = u16::from_be_bytes(v[1..=2].try_into().map_err(|_| ServerResponseDecodeError::NotEnoughArguments(v[0], 3, v.len()))?);
+                Ok(ServerResponse::new(ServerResponseAction::BlockHid(timeout), ServerResponseType::Receiving, 0))
             },
             (true, false, true, false) => {
-                let timeout = i16::from_be_bytes(v[1..=2].try_into().map_err(|_| ServerResponseDecodeError::NotEnoughArguments(v[0], 5, v.len()))?);
-                let time = u16::from_be_bytes(v[3..=4].try_into().map_err(|_| ServerResponseDecodeError::NotEnoughArguments(v[0], 5, v.len()))?);
-                Ok(ServerResponse::new(ServerResponseAction::BlockHidRelative(timeout), ServerResponseType::Receiving, time))
+                let timeout = i16::from_be_bytes(v[1..=2].try_into().map_err(|_| ServerResponseDecodeError::NotEnoughArguments(v[0], 3, v.len()))?);
+                Ok(ServerResponse::new(ServerResponseAction::BlockHidRelative(timeout), ServerResponseType::Receiving, 0))
             },
             (false, false, false, true) => {
                 let val = u16::from_be_bytes(v[1..=2].try_into().map_err(|_| ServerResponseDecodeError::NotEnoughArguments(v[0], 6, v.len()))?);
