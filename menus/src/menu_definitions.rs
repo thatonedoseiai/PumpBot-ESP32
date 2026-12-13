@@ -333,11 +333,11 @@ pub const SERVER_DETAILS: ComponentMenuDefinition = ComponentMenuDefinition {
         ComponentDefinition::Button(
             &ButtonDefinition {
                 pos: Point::new(46, 140),
-                click: ButtonHandler::Generic(GenericHandler::ConnectServer),
+                click: ButtonHandler::Generic(GenericHandler::ConnectDisconnectServer),
                 left: ButtonHandler::Generic(GenericHandler::Signal(HandlerResult::None)),
                 right: ButtonHandler::Generic(GenericHandler::Signal(HandlerResult::None)),
                 font_size: FontSize::Sz7,
-                text: ButtonTextGenerator::LangStr(&TEXT_CONNECT),
+                text: ButtonTextGenerator::ServerConnectDisconnect,
             }),
     ],
     static_elements: &[

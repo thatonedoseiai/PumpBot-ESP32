@@ -176,6 +176,7 @@ pub struct ServerConnection {
     pub server_ip: IpAddress,
     pub server_port: u16,
     thread_listening_enabled: Arc<AtomicBool>,
+    currently_connected: bool,
 }
 
 #[derive(Debug)]
@@ -229,17 +230,28 @@ impl ServerConnection {
             server_ip: IpAddress::v4(192,168,0,138),
             server_port: 3939,
             thread_listening_enabled,
+            currently_connected: false,
         }
+    }
+
+    pub fn is_connected(&self) -> bool {
+        self.currently_connected
     }
 
     pub async fn connect(&mut self) -> Result<ServerResponse, ServerError> {
         log::info!("connecting at {}, {}", self.server_ip, self.server_port);
         COMMAND_CHANNEL.send(ServerCommand::Connect(self.server_ip, self.server_port)).await;
-        RESPONSE_CHANNEL.receive().await
+        let res = RESPONSE_CHANNEL.receive().await;
+        self.currently_connected = match res {
+            Ok(_) => true,
+            Err(_) => false,
+        };
+        res
     }
 
     pub async fn disconnect(&mut self) {
         COMMAND_CHANNEL.send(ServerCommand::Disconnect).await;
+        self.currently_connected = false;
     }
 
     pub fn enable_receive_packets(&self) {

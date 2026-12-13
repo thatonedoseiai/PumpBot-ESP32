@@ -63,7 +63,7 @@ pub enum GenericHandler {
     SetLanguageAndTransition(Menu),
     SetLanguageAndRedraw,
     ConnectDisconnectWifi,
-    ConnectServer,
+    ConnectDisconnectServer,
     ResetBoardAndDestroyConfig,
 }
 
@@ -89,6 +89,29 @@ impl GenericHandler {
             }
         } else {
             h.wifi.disconnect().await?;
+            Ok(HandlerResult::ForceRedrawAndUnfocus)
+        }
+    }
+
+    async fn connect_disconnect_server(ip: IpAddress, port: u16, h: &mut IOHandles<'_>, transition: bool) -> anyhow::Result<HandlerResult> {
+        if !h.server.is_connected() {
+            h.server.server_ip = ip;
+            h.server.server_port = port;
+            let res = h.server.connect().await;
+            match res {
+                Ok(_) => {
+                    if transition {
+                        Ok(HandlerResult::Transition(Menu::ComponentMenu(ComponentMenu::DisplaySettings)))
+                    } else {
+                        Ok(HandlerResult::ForceRedrawAndUnfocus)
+                    }
+                },
+                Err(e) => {
+                    Ok(HandlerResult::ShowErrorDialogue(Cow::Owned(format!("Pb failed to connect\nto the server!\n{:?}", e))))
+                }
+            }
+        } else {
+            h.server.disconnect().await;
             Ok(HandlerResult::ForceRedrawAndUnfocus)
         }
     }
@@ -135,24 +158,18 @@ impl Handler<()> for GenericHandler {
                     MenuInternalState::WifiDetailsSettingsMenu { ap, pass } => {
                         Self::connect_wifi(ap, pass, h, false).await
                     },
-                    _ => unreachable!()
+                    _ => panic!("Handler::ConnectDisconnectWifi used on bad menu!")
                 }
             },
-            Self::ConnectServer => {
-                if let MenuInternalState::ServerDetails { ip, port } | MenuInternalState::ServerDetailsSettingsMenu { ip, port } = menu_state {
-                    h.server.server_ip = *ip;
-                    h.server.server_port = *port;
-                    let res = h.server.connect().await;
-                    match res {
-                        Ok(_) => {
-                            Ok(HandlerResult::Transition(Menu::ComponentMenu(ComponentMenu::DisplaySettings)))
-                        },
-                        Err(e) => {
-                            Ok(HandlerResult::ShowErrorDialogue(Cow::Owned(format!("Pb failed to connect\nto the server!\n{:?}", e))))
-                        }
-                    }
-                } else {
-                    panic!("Handler::ConnectServer used on bad menu!");
+            Self::ConnectDisconnectServer => {
+                match menu_state {
+                    MenuInternalState::ServerDetails { ip, port } => {
+                        Self::connect_disconnect_server(*ip, *port, h, true).await
+                    },
+                    MenuInternalState::ServerDetailsSettingsMenu { ip, port } => {
+                        Self::connect_disconnect_server(*ip, *port, h, false).await
+                    },
+                    _ => panic!("Handler::ConnectDisconnectServer used on bad menu!")
                 }
             },
             Self::ResetBoardAndDestroyConfig => {
@@ -583,6 +600,7 @@ impl SliderBackgroundDrawing {
 pub enum ButtonTextGenerator {
     LangStr(&'static LanguageString),
     WifiConnectDisconnect,
+    ServerConnectDisconnect,
 }
 
 impl ButtonTextGenerator {
@@ -591,6 +609,13 @@ impl ButtonTextGenerator {
             Self::LangStr(s) => Ok(Cow::Borrowed(s[*l])),
             Self::WifiConnectDisconnect => {
                 if h.wifi.is_connected() {
+                    Ok(Cow::Borrowed(TEXT_DISCONNECT[*l]))
+                } else {
+                    Ok(Cow::Borrowed(TEXT_CONNECT[*l]))
+                }
+            }
+            Self::ServerConnectDisconnect => {
+                if h.server.is_connected() {
                     Ok(Cow::Borrowed(TEXT_DISCONNECT[*l]))
                 } else {
                     Ok(Cow::Borrowed(TEXT_CONNECT[*l]))
