@@ -288,7 +288,16 @@ impl HomeMenu {
                         },
                         ServerResponseAction::BlockHidRelative(time) => {
                             let millis = time as u64 * 10;
-                            todo!("block HID for relative amount of time");
+                            match hid_deadline {
+                                Some(h) => {
+                                    hid_deadline = Some(h + Duration::from_millis(millis).as_ticks());
+                                },
+                                None => {
+                                    let instant_deadline = Instant::now() + Duration::from_millis(millis);
+                                    hid_deadline = Some(instant_deadline.as_ticks());
+                                    Self::draw_hid_block_indicator(h)?;
+                                }
+                            }
                         },
                         _ => unwrapped_cmd.handle_non_hid(&h.pwm_output, &h.server).await?,
                     };

@@ -143,7 +143,7 @@ pub const WIFI: ComponentMenuDefinition = ComponentMenuDefinition {
                 click: OptionScrollerHandler::SetMenuState(MenuInternalStateAction::SetWifi),
                 left: OptionScrollerHandler::PrevOption,
                 right: OptionScrollerHandler::NextOption,
-                num_visible_elements: 5,
+                num_visible_elements: 8,
                 width: 123,
                 font_size: FontSize::Sz9,
                 options: OptionsGenerator::WifiGenerator,
