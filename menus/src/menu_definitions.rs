@@ -711,3 +711,19 @@ pub const DEVELOPER_MENU: ComponentMenuDefinition = ComponentMenuDefinition {
     right_btn: MenuHandler::Generic(GenericHandler::Signal(HandlerResult::None)),
 };
 // TODO: might want to make a done signal somehow
+
+pub const HTTP_MENU: ComponentMenuDefinition = ComponentMenuDefinition {
+    components: &[],
+    static_elements: &[
+        StaticElement::Text(
+            BACK_BUTTON_POINT,
+            FontSize::Sz7,
+            &TEXT_BACK,
+            ThemedColor::Fg,
+            Alignment::Left,
+        ),
+        StaticElement::ServerStarter,
+    ],
+    left_btn: MenuHandler::Generic(GenericHandler::StopHttpServerAndSignal(HandlerResult::Back)),
+    right_btn: MenuHandler::Generic(GenericHandler::StopHttpServerAndSignal(HandlerResult::Transition(Menu::CustomMenu(CustomMenu::HomeMenu(None))))),
+};

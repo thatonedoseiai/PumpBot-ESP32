@@ -65,6 +65,7 @@ pub enum GenericHandler {
     ConnectDisconnectWifi,
     ConnectDisconnectServer,
     ResetBoardAndDestroyConfig,
+    StopHttpServerAndSignal(HandlerResult),
 }
 
 impl GenericHandler {
@@ -178,7 +179,11 @@ impl Handler<()> for GenericHandler {
                     log::error!("error removing save file! {}", e);
                 }
                 software_reset();
-            }
+            },
+            Self::StopHttpServerAndSignal(res) => {
+                h.http.stop().await;
+                Ok(res.clone())
+            },
         }
     }
 }

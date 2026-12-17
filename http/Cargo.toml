@@ -1,0 +1,16 @@
+[package]
+name = "http"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+picoserve = { version = "0.21.0", features = ["alloc", "embassy", "log"] }
+# littlefs2 = { git = "https://github.com/Tortus-exe/littlefs2.git", features = ["alloc", "c-stubs"] }
+# flash_storage = { path = "../flash_storage" }
+embassy-net = { version = "0.9.1", default-features = false, features = ["alloc", "log", "tcp"] }
+embassy-time = "0.5.2"
+static_cell = "2.1.1"
+global_settings = { path = "../global_settings" }
+embassy-sync = { version = "0.9.0", features = ["log"] }
+embassy-executor = { version = "0.10.0", features = ["log"] }
+log = { version = "0.4.35", features = ["alloc"] }

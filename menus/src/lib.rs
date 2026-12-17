@@ -44,6 +44,7 @@ use crate::menu_definitions::{
     PWM_WIZARD,
     LANGUAGE_SETTINGS_MENU,
     DEVELOPER_MENU,
+    HTTP_MENU,
 };
 use crate::static_element::StaticElement;
 use crate::menus::titlescreen::TitleState;
@@ -70,8 +71,8 @@ use button_idf::{
     ButtonEventKind
 };
 use embassy_futures::select::{
-    Either3,
-    select3
+    Either4,
+    select4
 };
 use wifi::PbWifi;
 use embedded_graphics::{
@@ -99,6 +100,7 @@ use global_settings::{
     rgb::RGB,
     Theme
 };
+use http::HttpServer;
 use esp_radio::wifi::ap::AccessPointInfo;
 use embassy_net::IpAddress;
 use socket::ServerConnection;
@@ -262,6 +264,7 @@ enum MenuInternalState {
         language: u8
     },
     DeveloperMenu,
+    HttpMenu,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -281,6 +284,7 @@ pub enum ComponentMenu {
     PwmWizard,
     LanguageSettingsMenu,
     DeveloperMenu,
+    HttpMenu,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -344,6 +348,7 @@ impl ComponentMenu {
             Self::PwmWizard => &PWM_WIZARD,
             Self::LanguageSettingsMenu => &LANGUAGE_SETTINGS_MENU,
             Self::DeveloperMenu => &DEVELOPER_MENU,
+            Self::HttpMenu => &HTTP_MENU,
         }
     }
 
@@ -432,6 +437,7 @@ impl ComponentMenu {
                 language: settings.lang.into()
             },
             Self::DeveloperMenu => MenuInternalState::DeveloperMenu,
+            Self::HttpMenu => MenuInternalState::HttpMenu,
         }
     }
 }
@@ -455,13 +461,14 @@ impl MenuStateBehaviour for ComponentMenu {
         h.font.bgcol = PB_GLOBAL_SETTINGS.read().await.theme.bg();
         cur_menu_state.draw_all_components(h).await?;
         loop {
-            let inp = select3(
+            let inp = select4(
                 h.button.receive(),
                 h.rotenc.receive(0),
                 h.server.receive(),
+                h.http.receive(),
             ).await;
             let signal: Option<HandlerResult> = match inp {
-                Either3::Second(k) => {
+                Either4::Second(k) => {
                     match cur_menu_state.mode {
                         ComponentMenuMode::Browse => {
                             if let Some(m) = cur_menu_state.selected() {
@@ -487,15 +494,15 @@ impl MenuStateBehaviour for ComponentMenu {
                             }
                     }
                 },
-                Either3::First(ButtonEvent {
+                Either4::First(ButtonEvent {
                     button_type: ButtonType::Left,
                     event: ButtonEventKind::Down
                 }) => Some(cur_menu_state.layout.left_btn.handle(&mut cur_menu_state, &mut internal_state, h).await?),
-                Either3::First(ButtonEvent {
+                Either4::First(ButtonEvent {
                     button_type: ButtonType::Right,
                     event: ButtonEventKind::Down
                 }) => Some(cur_menu_state.layout.right_btn.handle(&mut cur_menu_state, &mut internal_state, h).await?),
-                Either3::First(ButtonEvent {
+                Either4::First(ButtonEvent {
                     button_type: ButtonType::Rotenc,
                     event: ButtonEventKind::Down
                 }) => {
@@ -524,9 +531,12 @@ impl MenuStateBehaviour for ComponentMenu {
                         _ => None
                     }
                 },
-                Either3::Third(server_response) => {
+                Either4::Third(server_response) => {
                     server_response?.handle_non_hid(&h.pwm_output, &h.server).await?;
                     None
+                }
+                Either4::Fourth(http_response) => {
+                    todo!("handle http request")
                 }
                 _ => None,
             };
@@ -602,6 +612,7 @@ pub struct IOHandles<'a> {
     pub rotenc: RotencDriver,
     pub wifi: PbWifi<'a>,
     pub server: ServerConnection,
+    pub http: HttpServer,
     pub backlight: Channel<'a, LowSpeed>,
     pub backlight_brightness_pct: u8,
     pub fs: Arc<Filesystem<'static, PbFlashStorage<'static>>>,
@@ -617,11 +628,12 @@ impl<'a> IOHandles<'a> {
         rotenc: RotencDriver,
         wifi: PbWifi<'a>,
         server: ServerConnection,
+        http: HttpServer,
         backlight: Channel<'a, LowSpeed>,
         backlight_brightness_pct: u8,
         fs: Arc<Filesystem<'static, PbFlashStorage<'static>>>
     ) -> IOHandles<'a> {
-        Self { screen, leddriver, pwm_output, font, button, rotenc, wifi, server, backlight, backlight_brightness_pct, fs }
+        Self { screen, leddriver, pwm_output, font, button, rotenc, wifi, server, http, backlight, backlight_brightness_pct, fs }
     }
 
     pub fn set_brightness_pct(&mut self, pct: u8) -> Result<(), esp_hal::ledc::channel::Error> {

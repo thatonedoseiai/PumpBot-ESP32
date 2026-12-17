@@ -9,6 +9,7 @@ use crate::IOHandles;
 pub enum StaticElement {
     Text(Point, FontSize, &'static LanguageString, ThemedColor, Alignment),
     Hostname(Point, FontSize, ThemedColor, Alignment),
+    ServerStarter,
 }
 
 impl StaticElement {
@@ -28,7 +29,11 @@ impl StaticElement {
                 h.font.fgcol = t.get().await;
                 Text::with_alignment(text, *p, &h.font, *a).draw(&mut h.screen)?;
                 Ok(())
-            }
+            },
+            StaticElement::ServerStarter => {
+                h.http.start().await;
+                Ok(())
+            },
         }
     }
 }

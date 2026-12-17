@@ -73,6 +73,7 @@ use log::{info, error};
 use ledc::{LedController, LedPeripherals, LedMode};
 // use pwm::{OutputCtl, OutputPeripherals, Action};
 use pwm::Pwm;
+use http::HttpServer;
 use fontfile::{FontSize, PbFont, pb_font_renderer::PbFontRenderer};
 use global_settings::{PB_GLOBAL_SETTINGS, Theme, save_file::SaveFile};
 // use ilidriver::ILIDriver;
@@ -323,6 +324,7 @@ async fn init_board(spawner: Spawner, peripherals: Peripherals) -> anyhow::Resul
     backlight_channel.set_duty(10).map_err(|e| PbError::LedcError(e))?;
 
     let pb_server_connection = ServerConnection::new(spawner, pb_wifi.netstack);
+    let http_server = HttpServer::new(spawner, pb_wifi.netstack);
 
     let mut io_handles = IOHandles::new(
         screen,
@@ -333,6 +335,7 @@ async fn init_board(spawner: Spawner, peripherals: Peripherals) -> anyhow::Resul
         rotenc_receiver,
         pb_wifi,
         pb_server_connection,
+        http_server,
         backlight_channel,
         10,
         fs.clone(),

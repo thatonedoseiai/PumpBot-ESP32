@@ -7,6 +7,7 @@ edition = "2024"
 sim = []
 
 [dependencies]
+http = { path = "../http" }
 anyhow = { version = "1.0.102", default-features = false }
 fontfile = { path = "../fontfile" }
 log = "0.4.29"

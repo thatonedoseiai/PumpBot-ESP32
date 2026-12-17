@@ -143,10 +143,11 @@ impl SetupMethodState {
                         (ButtonType::Right, ButtonEventKind::Down) |
                         (ButtonType::Rotenc, ButtonEventKind::Down) => {
                             if current_selection == 0 {
-                                ComponentMenu::draw_error_dialogue(Cow::Borrowed(ERR_NOT_YET_IMPLEMENTED[lang]), &theme, io_handles)?;
-                                while io_handles.button.receive().await.event != ButtonEventKind::Down {}
-                                io_handles.screen.clear(theme.bg().as_rgb565())?;
-                                self.draw_menu_base(current_selection, lang, &theme, io_handles)?;
+                                // ComponentMenu::draw_error_dialogue(Cow::Borrowed(ERR_NOT_YET_IMPLEMENTED[lang]), &theme, io_handles)?;
+                                // while io_handles.button.receive().await.event != ButtonEventKind::Down {}
+                                // io_handles.screen.clear(theme.bg().as_rgb565())?;
+                                // self.draw_menu_base(current_selection, lang, &theme, io_handles)?;
+                                return Ok(MenuSignal::Transition(Menu::ComponentMenu(ComponentMenu::HttpMenu)))
                             } else {
                                 return Ok(MenuSignal::Transition(Menu::ComponentMenu(ComponentMenu::Wifi)))
                             }
