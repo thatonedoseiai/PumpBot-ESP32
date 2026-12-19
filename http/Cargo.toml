@@ -5,8 +5,8 @@ edition = "2024"
 
 [dependencies]
 picoserve = { version = "0.21.0", features = ["alloc", "embassy", "log"] }
-# littlefs2 = { git = "https://github.com/Tortus-exe/littlefs2.git", features = ["alloc", "c-stubs"] }
-# flash_storage = { path = "../flash_storage" }
+littlefs2 = { git = "https://github.com/Tortus-exe/littlefs2.git", features = ["alloc", "c-stubs"] }
+flash_storage = { path = "../flash_storage" }
 embassy-net = { version = "0.9.1", default-features = false, features = ["alloc", "log", "tcp"] }
 embassy-time = "0.5.2"
 static_cell = "2.1.1"

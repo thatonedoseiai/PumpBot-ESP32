@@ -12,14 +12,41 @@ use embassy_sync::{
 };
 use embassy_net::Stack;
 use picoserve::{AppBuilder, AppRouter, make_static, routing::get};
+use littlefs2::fs::{Filesystem};
+use littlefs2::path;
+use littlefs2::path::Path;
+use flash_storage::PbFlashStorage;
+use alloc::sync::Arc;
+use alloc::string::String;
+use alloc::format;
+use picoserve::response::{Response, StatusCode};
 
-struct AppProps;
+#[derive(Debug)]
+enum AppError {
+    Utf8Error,
+    FilesystemError,
+}
 
+struct AppProps {
+    fs: Arc<Filesystem<'static, PbFlashStorage<'static>>>,
+}
+
+const INDEX_HTML_PATH: &Path = path!("/index.html");
 impl AppBuilder for AppProps {
     type PathRouter = impl picoserve::routing::PathRouter;
 
     fn build_app(self) -> picoserve::Router<Self::PathRouter> {
-        picoserve::Router::new().route("/", get(|| async move { "Hello World" }))
+        let index_get = self.fs.clone();
+        picoserve::Router::new().route("/", get(async move || { 
+            let g = Arc::clone(&index_get);
+            let k: Result<String, AppError> = (|index_get: Arc<Filesystem<'static, PbFlashStorage<'static>>>| {
+                let bytes = index_get.read::<8196>(INDEX_HTML_PATH).map_err(|_| AppError::FilesystemError)?;
+                let decoded = str::from_utf8(&bytes).map_err(|_| AppError::Utf8Error)?;
+                Ok(String::from(decoded))
+            })(g);
+            let html = k.unwrap_or_else(|e| String::from(format!("<body><p>Http server error: GET / {:?}</p></body>", e)));
+            Response::new(StatusCode::OK, html).with_content_type("text/html; charset=utf-8")
+        }))
     }
 }
 
@@ -36,12 +63,13 @@ async fn http_server_task(
     task_id: usize,
     commands: Receiver<'static, CriticalSectionRawMutex, HttpCommand, 2>,
     response: Receiver<'static, CriticalSectionRawMutex, ConfigChange, 2>,
-    netstack: Stack<'static>) -> ! {
+    netstack: Stack<'static>,
+    fs: Arc<Filesystem<'static, PbFlashStorage<'static>>>) -> ! {
     loop {
         let cmd = commands.receive().await;
         match cmd {
             HttpCommand::Start => {
-                run_server(task_id, netstack, 
+                run_server(task_id, netstack, fs.clone(),
                     async {
                     loop {
                         if commands.receive().await == HttpCommand::Stop { break; }
@@ -58,14 +86,15 @@ async fn http_server_task(
 async fn run_server<ShutdownCondition: Future>(
     task_id: usize,
     stack: Stack<'static>,
-    shutdown_condition: ShutdownCondition
+    fs: Arc<Filesystem<'static, PbFlashStorage<'static>>>,
+    shutdown_condition: ShutdownCondition,
 ) -> () {
     let port = 80;
     let mut tcp_rx_buffer = [0; 1024];
     let mut tcp_tx_buffer = [0; 1024];
     let mut http_buffer = [0; 2048];
     let shutdown_timeout = embassy_time::Duration::from_secs(1);
-    let app = AppProps.build_app();
+    let app = AppProps { fs }.build_app();
 
     picoserve::Server::new(&app, &CONFIG, &mut http_buffer)
         .with_graceful_shutdown(shutdown_condition, shutdown_timeout)
@@ -82,8 +111,8 @@ pub struct HttpServer;
 static COMMAND_CHANNEL: Channel<CriticalSectionRawMutex, HttpCommand, 2> = Channel::new();
 static CONFIG_CHANGE_CHANNEL: Channel<CriticalSectionRawMutex, ConfigChange, 2> = Channel::new();
 impl HttpServer {
-    pub fn new(spawner: Spawner, stack: Stack<'static>) -> Self {
-        spawner.spawn(http_server_task(0, COMMAND_CHANNEL.receiver(), CONFIG_CHANGE_CHANNEL.receiver(), stack).expect("task spawn failed"));
+    pub fn new(spawner: Spawner, stack: Stack<'static>, fs: Arc<Filesystem<'static, PbFlashStorage<'static>>>) -> Self {
+        spawner.spawn(http_server_task(0, COMMAND_CHANNEL.receiver(), CONFIG_CHANGE_CHANNEL.receiver(), stack, fs).expect("task spawn failed"));
         HttpServer
     }
 
@@ -100,7 +129,11 @@ impl HttpServer {
     }
 
     // only one web task
-    pub async fn start_server<F: Future>(stack: Stack<'static>, shutdown_condition: F) {
-        run_server(0, stack, shutdown_condition).await;
+    pub async fn start_server<F: Future>(
+        stack: Stack<'static>,
+        fs: Arc<Filesystem<'static, PbFlashStorage<'static>>>,
+        shutdown_condition: F,
+        ) {
+        run_server(0, stack, fs, shutdown_condition).await;
     }
 }
