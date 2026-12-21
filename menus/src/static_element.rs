@@ -31,6 +31,7 @@ impl StaticElement {
                 Ok(())
             },
             StaticElement::ServerStarter => {
+                h.wifi.open_ap().await?;
                 h.http.start().await;
                 Ok(())
             },

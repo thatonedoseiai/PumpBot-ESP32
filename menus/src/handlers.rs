@@ -181,6 +181,7 @@ impl Handler<()> for GenericHandler {
                 software_reset();
             },
             Self::StopHttpServerAndSignal(res) => {
+                h.wifi.close_ap()?;
                 h.http.stop().await;
                 Ok(res.clone())
             },

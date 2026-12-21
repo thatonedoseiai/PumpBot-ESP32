@@ -200,6 +200,7 @@ async fn init_screen<'a>(spi2: SPI2<'a>, sclk: GPIO9<'a>, mosi: GPIO10<'a>, dc: 
 async fn main(spawner: Spawner) -> ! {
     loop {
         esp_println::logger::init_logger_from_env();
+        // esp_println::logger::init_logger(log::LevelFilter::Info);
         let config = esp_hal::Config::default().with_cpu_clock(CpuClock::max());
         let peripherals = esp_hal::init(config);
 
@@ -324,7 +325,7 @@ async fn init_board(spawner: Spawner, peripherals: Peripherals) -> anyhow::Resul
     backlight_channel.set_duty(10).map_err(|e| PbError::LedcError(e))?;
 
     let pb_server_connection = ServerConnection::new(spawner, pb_wifi.netstack);
-    let http_server = HttpServer::new(spawner, pb_wifi.netstack, fs.clone());
+    let http_server = HttpServer::new(spawner, pb_wifi.apstack, fs.clone());
 
     let mut io_handles = IOHandles::new(
         screen,
