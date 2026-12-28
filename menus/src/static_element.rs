@@ -32,7 +32,7 @@ impl StaticElement {
             },
             StaticElement::ServerStarter => {
                 h.wifi.open_ap().await?;
-                h.http.start().await;
+                h.http.start(h.into_config_change().await?).await?;
                 Ok(())
             },
         }

@@ -56,10 +56,16 @@ macro_rules! mk_static {
     }};
 }
 
+#[derive(PartialEq)]
 pub enum WifiStatus {
-    Station(ConnectedInfo),
-    AccessPoint,
+    Connected(ConnectedInfo),
     Disconnected,
+}
+
+#[derive(PartialEq)]
+pub enum WifiMode {
+    AccessPointStation,
+    Station,
 }
 
 #[derive(Clone)]
@@ -75,7 +81,9 @@ pub struct PbWifi<'a> {
     wifi_mod: WifiController<'a>,
     pub netstack: Stack<'a>, // Runner<'a, Interface<'a>>,
     pub apstack: Stack<'a>,
-    connected_info: WifiStatus,
+    pub status: WifiStatus,
+    mode: WifiMode,
+    station_config: StationConfig,
     ap_cache: Rc<RefCell<Vec<AccessPointInfo>>>,
     hostname: String,
 }
@@ -90,6 +98,11 @@ impl<'a> PbWifi<'a> {
         // let wifi_mod = BlockingWifi::wrap(
         //     EspWifi::new(modem, sys_loop.clone(), Some(nvs))?, 
         //     sys_loop)?;
+    fn ap_config() -> AccessPointConfig {
+        AccessPointConfig::default()
+                .with_ssid(Self::SSID_NAME)
+    }
+
     pub fn new(spawner: Spawner, wifi: WIFI<'a>) -> Result<Self, WifiError> {
         let wifi_mod = WifiController::new(wifi, ControllerConfig::default())?;
 
@@ -104,8 +117,8 @@ impl<'a> PbWifi<'a> {
             dns_servers: Default::default(),
         };
 
-        let (netstack, runner) = embassy_net::new(Interface::station(), dhcpv4_config, mk_static!(StackResources<6>, StackResources::<6>::new()), seed);
-        let (apstack, runner_ap) = embassy_net::new(Interface::access_point(), EConfig::ipv4_static(ap_config), mk_static!(StackResources<6>, StackResources::<6>::new()), seed);
+        let (netstack, runner) = embassy_net::new(Interface::station(), dhcpv4_config, mk_static!(StackResources<12>, StackResources::<12>::new()), seed);
+        let (apstack, runner_ap) = embassy_net::new(Interface::access_point(), EConfig::ipv4_static(ap_config), mk_static!(StackResources<10>, StackResources::<10>::new()), seed);
 
         spawner.spawn(run_netstack(runner).unwrap());
         spawner.spawn(run_apstack(runner_ap).unwrap());
@@ -115,7 +128,9 @@ impl<'a> PbWifi<'a> {
             wifi_mod,
             netstack,
             apstack,
-            connected_info: WifiStatus::Disconnected,
+            status: WifiStatus::Disconnected,
+            mode: WifiMode::Station,
+            station_config: StationConfig::default(),
             ap_cache: Rc::new(RefCell::new(Vec::new())),
             hostname: name,
         })
@@ -132,11 +147,26 @@ impl<'a> PbWifi<'a> {
     const PB_AP_IP: Ipv4Addr = Ipv4Addr::new(10, 0, 0, 1);
     const SSID_NAME: &'static str = "pb_config_wifi";
     pub async fn open_ap(&mut self) -> Result<(), WifiError> {
-        let a = Config::AccessPoint(
-            AccessPointConfig::default()
-                .with_ssid(Self::SSID_NAME));
+        if self.mode == WifiMode::AccessPointStation {
+            return Ok(());
+        }
+        let a = Config::AccessPointStation(
+            self.station_config.clone(),
+            Self::ap_config());
         self.wifi_mod.set_config(&a)?;
-        self.connected_info = WifiStatus::AccessPoint;
+        self.mode = WifiMode::AccessPointStation;
+        if let WifiStatus::Connected(_) = self.status {
+            // need to reconnect
+            self.wifi_mod.connect_async().await?;
+            self.netstack.wait_link_up().await;
+            self.netstack.wait_config_up().await;
+            if let Some(config) = self.netstack.config_v4() {
+                match config.gateway {
+                    Some(k) => info!("Wifi netif up at IP {} gw {}", config.address, k),
+                    None => info!("Wifi netif up at IP {} with no gateway!", config.address),
+                }
+            }
+        }
         DHCP_CMDS.signal(DhcpCmd::On);
 
         self.apstack.wait_config_up().await;
@@ -146,9 +176,20 @@ impl<'a> PbWifi<'a> {
         Ok(())
     }
 
-    pub fn close_ap(&mut self) -> Result<(), WifiError> {
-        self.wifi_mod.set_config(&Config::Station(StationConfig::default()))?;
-        self.connected_info = WifiStatus::Disconnected;
+    pub async fn close_ap(&mut self) -> Result<(), WifiError> {
+        self.wifi_mod.set_config(&Config::Station(self.station_config.clone()))?;
+        self.mode = WifiMode::Station;
+        if let WifiStatus::Connected(_) = self.status {
+            self.wifi_mod.connect_async().await?;
+            self.netstack.wait_link_up().await;
+            self.netstack.wait_config_up().await;
+            if let Some(config) = self.netstack.config_v4() {
+                match config.gateway {
+                    Some(k) => info!("Wifi netif up at IP {} gw {}", config.address, k),
+                    None => info!("Wifi netif up at IP {} with no gateway!", config.address),
+                }
+            }
+        }
         DHCP_CMDS.signal(DhcpCmd::Off);
         Ok(())
     }
@@ -161,18 +202,28 @@ impl<'a> PbWifi<'a> {
 
         let wifi_configuration = if ap.auth_method.unwrap_or(AuthenticationMethod::None) == AuthenticationMethod::None {
             warn!("ignoring password because there is no auth method");
-            Config::Station(StationConfig::default()
+            StationConfig::default()
                 .with_ssid(ap.ssid)
-                .with_auth_method(AuthenticationMethod::None))
+                .with_auth_method(AuthenticationMethod::None)
         } else {
-            Config::Station(StationConfig::default()
+            StationConfig::default()
                 .with_ssid(ap.ssid)
                 .with_password(pass.to_string())
-                .with_auth_method(ap.auth_method.unwrap_or(AuthenticationMethod::None)))
+                .with_auth_method(ap.auth_method.unwrap_or(AuthenticationMethod::None))
         };
 
-        self.wifi_mod.set_config(&wifi_configuration)?;
-        self.connected_info = WifiStatus::Station(self.wifi_mod.connect_async().await?);
+        let new_config = match self.mode {
+            WifiMode::Station => {
+                Config::Station(wifi_configuration.clone())
+            },
+            WifiMode::AccessPointStation => {
+                Config::AccessPointStation(wifi_configuration.clone(), Self::ap_config())
+            },
+        };
+        self.wifi_mod.set_config(&new_config)?;
+        info!("running connection...");
+        self.status = WifiStatus::Connected(self.wifi_mod.connect_async().await?);
+        self.station_config = wifi_configuration;
         info!("connect_async connected!");
 
         self.netstack.wait_link_up().await;
@@ -204,15 +255,18 @@ impl<'a> PbWifi<'a> {
     }
 
     pub async fn disconnect(&mut self) -> Result<(), WifiError> {
+        if self.status == WifiStatus::Disconnected {
+            return Ok(())
+        }
         self.wifi_mod.disconnect_async().await?;
-        self.connected_info = WifiStatus::Disconnected;
+        self.status = WifiStatus::Disconnected;
+        self.station_config = StationConfig::default();
         Ok(())
     }
 
     pub fn is_connected(&self) -> bool {
-        match self.connected_info {
-            WifiStatus::Station(_) => true,
-            WifiStatus::AccessPoint => false,
+        match self.status {
+            WifiStatus::Connected(_) => true,
             WifiStatus::Disconnected => false,
         }
     }
@@ -241,7 +295,7 @@ impl<'a> PbWifi<'a> {
     }
 
     pub async fn wget(&self, url: &str) -> anyhow::Result<String> {
-        if let WifiStatus::Station(_) = self.connected_info {
+        if let WifiStatus::Connected(_) = self.status {
             Ok(wget(self.netstack, url).await?)
         } else {
             Err(reqwless::Error::Network(ErrorKind::NotConnected).into())

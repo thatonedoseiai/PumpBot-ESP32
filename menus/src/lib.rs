@@ -74,7 +74,10 @@ use embassy_futures::select::{
     Either4,
     select4
 };
-use wifi::PbWifi;
+use wifi::{
+    PbWifi,
+    WifiStatus,
+};
 use embedded_graphics::{
     prelude::*,
     draw_target::DrawTarget,
@@ -100,7 +103,11 @@ use global_settings::{
     rgb::RGB,
     Theme
 };
-use http::HttpServer;
+use http::{
+    HttpServer,
+    ConfigChange,
+    HttpRequest,
+};
 use esp_radio::wifi::ap::AccessPointInfo;
 use embassy_net::IpAddress;
 use socket::ServerConnection;
@@ -536,7 +543,25 @@ impl MenuStateBehaviour for ComponentMenu {
                     None
                 }
                 Either4::Fourth(http_response) => {
-                    todo!("handle http request")
+                    match http_response {
+                        HttpRequest::ChangeConfig(c) => {
+                            h.apply_config_change(c).await?;
+                            Some(HandlerResult::ForceRedrawAndUnfocus)
+                        },
+                        HttpRequest::GetConfig => {
+                            let cc = h.into_config_change().await?;
+                            h.http.report_config(cc);
+                            None
+                        },
+                        HttpRequest::GetWifis => {
+                            // TODO: shut down the AP before scanning
+                            h.wifi.scan().await?;
+                            let wifis = h.wifi.get_wifis();
+                            let names = wifis.iter().map(|e| String::from(e.ssid.as_str())).collect();
+                            h.http.report_wifi_names(names);
+                            None
+                        },
+                    }
                 }
                 _ => None,
             };
@@ -552,11 +577,14 @@ impl MenuStateBehaviour for ComponentMenu {
                     }
                 },
                 Some(HandlerResult::ForceRedrawAndUnfocus) => {
+                    log::info!("force redrawing");
                     let bgcol = PB_GLOBAL_SETTINGS.read().await.theme.bg();
                     h.screen.clear(bgcol.as_rgb565())?;
                     h.font.bgcol = bgcol;
                     cur_menu_state.component_states.iter_mut().for_each(|f| { f.reset_draw_flags(); });
+                    log::info!("drawing all components");
                     cur_menu_state.draw_all_components(h).await?;
+                    log::info!("drew all components");
                     if num_components > 1 {
                         cur_menu_state.mode = ComponentMenuMode::Browse;
                     }
@@ -668,6 +696,74 @@ impl<'a> IOHandles<'a> {
             brightness: self.backlight_brightness_pct,
             led_brightness, led_speed, led_mode
         }
+    }
+
+    pub async fn into_config_change(&self) -> anyhow::Result<ConfigChange> {
+        let (lang, theme) = {
+            let s = PB_GLOBAL_SETTINGS.read().await;
+            (s.lang, s.theme)
+        };
+        let current_wifi = {
+            match &self.wifi.status {
+                WifiStatus::Disconnected => None,
+                WifiStatus::Connected(name) => {
+                    let wifi_list = self.wifi.get_wifis();
+                    let matching: Vec<usize> = wifi_list.iter()
+                        .enumerate()
+                        .filter(|(_, sta)| sta.ssid == name.ssid)
+                        .map(|(num, _)| num)
+                        .collect();
+                    if matching.is_empty() { None } else {
+                        Some(matching[0] as u8)
+                    }
+                },
+            }
+        };
+        Ok(ConfigChange {
+            wifi_selection: current_wifi,
+            wifi_pass: String::new(),
+            theme,
+            screen_brightness: self.backlight_brightness_pct,
+            led_brightness: self.leddriver.get_brightness().await,
+            led_speed: (self.leddriver.get_speed().await & 0xff).try_into().unwrap(),
+            led_mode: self.leddriver.get_mode().await,
+            _pressure_units: 0,
+            lang
+        })
+    }
+
+    pub async fn apply_config_change(&mut self, c: ConfigChange) -> anyhow::Result<()> {
+        {
+            let mut settings = PB_GLOBAL_SETTINGS.write().await;
+            settings.theme = c.theme;
+            settings.lang = c.lang;
+        }
+        self.backlight_brightness_pct = c.screen_brightness;
+        self.set_brightness_pct(c.screen_brightness).expect("set brightness failed");
+        self.leddriver.set_brightness(c.led_brightness).await;
+        self.leddriver.set_speed((((c.led_speed as u16) * 100) / 255).into()).await;
+        self.leddriver.set_mode(c.led_mode).await;
+        log::info!("CONFIG CHANGE: wifi connecting");
+        if let Some(ws) = c.wifi_selection {
+            let wifi_selection = &self.wifi.get_wifis()[ws as usize].clone();
+            match &self.wifi.status {
+                WifiStatus::Disconnected => {
+                    self.wifi.disconnect().await?;
+                    self.wifi.connect(wifi_selection, &c.wifi_pass).await?;
+                },
+                WifiStatus::Connected(g) => {
+                    if g.ssid != wifi_selection.ssid {
+                        self.wifi.disconnect().await?;
+                        self.wifi.connect(wifi_selection, &c.wifi_pass).await?;
+                    }
+                },
+            }
+        }
+        log::info!("CONFIG CHANGE: wifi connected");
+        // let wifi_selection = &self.wifi.get_wifis()[c.wifi_selection as usize].clone();
+        // self.wifi.connect(wifi_selection, &c.wifi_pass).await?;
+        // todo!()
+        Ok(())
     }
 }
 

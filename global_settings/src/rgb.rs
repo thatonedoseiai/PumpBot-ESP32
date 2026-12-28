@@ -6,6 +6,9 @@ use core::num::Saturating;
 use crate::rgb;
 use embedded_graphics::pixelcolor::{Rgb565, Rgb888};
 use serde::{Serialize, Deserialize};
+use core::num::ParseIntError;
+use alloc::string::String;
+use alloc::format;
 
 #[derive(Debug, Clone, Copy)]
 pub enum ColorConversionError {
@@ -108,6 +111,18 @@ impl RGB {
         ((self.r as u16 * 77) + 
         (self.g as u16 * 150) + 
         (self.b as u16 * 29)) >> 8
+    }
+
+    pub fn to_hex_string(&self) -> String {
+        String::from(format!("#{:02x}{:02x}{:02x}", self.r, self.g, self.b))
+    }
+
+    pub fn from_hex_string(input: &str) -> Result<Self, ParseIntError> {
+        Ok(rgb![
+            u8::from_str_radix(&input[1..=2], 16)?,
+            u8::from_str_radix(&input[3..=4], 16)?,
+            u8::from_str_radix(&input[5..=6], 16)?,
+        ])
     }
 
     pub const fn as_rgb565(&self) -> Rgb565 {

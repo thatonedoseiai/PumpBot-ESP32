@@ -1018,13 +1018,17 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 name = "http"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "embassy-executor",
  "embassy-net",
  "embassy-sync 0.9.0",
  "embassy-time",
+ "flash_storage",
  "global_settings",
+ "littlefs2",
  "log",
  "picoserve",
+ "serde",
  "static_cell",
 ]
 

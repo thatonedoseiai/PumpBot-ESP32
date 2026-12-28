@@ -63,7 +63,7 @@ impl ToString for PbGlobalSettings {
     }
 }
 
-#[derive(Debug, Copy, Clone, Deserialize, Serialize)]
+#[derive(Debug, PartialEq, Eq, Copy, Clone, Deserialize, Serialize)]
 pub enum Theme {
     Dark,
     Light,

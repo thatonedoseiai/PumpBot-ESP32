@@ -181,8 +181,8 @@ impl Handler<()> for GenericHandler {
                 software_reset();
             },
             Self::StopHttpServerAndSignal(res) => {
-                h.wifi.close_ap()?;
-                h.http.stop().await;
+                h.http.stop().await?;
+                h.wifi.close_ap().await?;
                 Ok(res.clone())
             },
         }
@@ -695,7 +695,7 @@ impl TextGetterSetter {
                 String::from(a.ssid.as_str())
             },
             (Self::WifiMenuPassword, _, _) => {
-                String::new()
+                String::from("Doseiai12!")
             },
             (Self::ServerIP, _, _) => {
                 ServerConnection::string_from_ip(&h.server.server_ip)

@@ -325,7 +325,7 @@ async fn init_board(spawner: Spawner, peripherals: Peripherals) -> anyhow::Resul
     backlight_channel.set_duty(10).map_err(|e| PbError::LedcError(e))?;
 
     let pb_server_connection = ServerConnection::new(spawner, pb_wifi.netstack);
-    let http_server = HttpServer::new(spawner, pb_wifi.apstack, fs.clone());
+    let http_server = HttpServer::new(spawner, pb_wifi.apstack, fs.clone())?;
 
     let mut io_handles = IOHandles::new(
         screen,
