@@ -517,10 +517,10 @@ pub const RGB_MENU: ComponentMenuDefinition = ComponentMenuDefinition {
                 font_size: FontSize::Sz12,
                 initial_option: OptionSwitchInitialOptionGenerator::RGBMode,
                 options: &[
-                    LanguageString::const_string("Off"),
-                    LanguageString::const_string("Solid"),
-                    LanguageString::const_string("Fade"),
-                    LanguageString::const_string("Rainbow"),
+                    TEXT_RGB_OFF,
+                    TEXT_SOLID,
+                    TEXT_FADE,
+                    TEXT_RAINBOW,
                 ],
             }),
         ComponentDefinition::ColorSelector(

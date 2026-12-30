@@ -826,7 +826,7 @@ pub const TEXT_RAINBOW: LanguageString = LanguageString {
 };
 
 pub const TEXT_FADE: LanguageString = LanguageString {
-    en: "Fade ",
+    en: "Fade",
     jp: "変る色",
     fr: "Fondu",
     es: "Desteñir",

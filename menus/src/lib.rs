@@ -546,7 +546,9 @@ impl MenuStateBehaviour for ComponentMenu {
                     match http_response {
                         HttpRequest::ChangeConfig(c) => {
                             h.apply_config_change(c).await?;
-                            Some(HandlerResult::ForceRedrawAndUnfocus)
+                            let save = h.to_savefile().await;
+                            save.save(&h.fs)?;
+                            Some(HandlerResult::Transition(Menu::CustomMenu(CustomMenu::HomeMenu(None))))
                         },
                         HttpRequest::GetConfig => {
                             let cc = h.into_config_change().await?;
@@ -577,14 +579,11 @@ impl MenuStateBehaviour for ComponentMenu {
                     }
                 },
                 Some(HandlerResult::ForceRedrawAndUnfocus) => {
-                    log::info!("force redrawing");
                     let bgcol = PB_GLOBAL_SETTINGS.read().await.theme.bg();
                     h.screen.clear(bgcol.as_rgb565())?;
                     h.font.bgcol = bgcol;
                     cur_menu_state.component_states.iter_mut().for_each(|f| { f.reset_draw_flags(); });
-                    log::info!("drawing all components");
                     cur_menu_state.draw_all_components(h).await?;
-                    log::info!("drew all components");
                     if num_components > 1 {
                         cur_menu_state.mode = ComponentMenuMode::Browse;
                     }
