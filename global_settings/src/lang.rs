@@ -310,10 +310,10 @@ pub const TEXT_CONNECT_HERE: LanguageString = LanguageString {
 };
 
 pub const TEXT_GO_TO_URL: LanguageString = LanguageString {
-    en: "Open this URL in your web browser",
-    jp: "このリンクをブラウザーで開く",
-    fr: "Ouvrez ce lien dans votre navigateur",
-    es: "Abre este link en tu navegador",
+    en: "Open this URL in\nyour web browser",
+    jp: "このリンクを\nブラウザーで開く",
+    fr: "Ouvrez ce lien dans\nvotre navigateur",
+    es: "Abre este link en\ntu navegador",
     pt: "Abra essa página no seu\nnavegador de internet",
     zh: "用浏览器开这条链接",
     cn: "用瀏覽器開這條鏈接",
