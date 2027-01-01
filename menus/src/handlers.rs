@@ -695,7 +695,7 @@ impl TextGetterSetter {
                 String::from(a.ssid.as_str())
             },
             (Self::WifiMenuPassword, _, _) => {
-                String::from("Doseiai12!")
+                String::new()
             },
             (Self::ServerIP, _, _) => {
                 ServerConnection::string_from_ip(&h.server.server_ip)
